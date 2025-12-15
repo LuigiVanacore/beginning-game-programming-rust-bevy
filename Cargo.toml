@@ -1,0 +1,25 @@
+# The code of the book: one crate per chapter, or per group of chapters
+# that build one version of the game together (12-13, 14-15, 16-18, 19-20, 21-22).
+#
+# Every folder is a complete version of the game. The code of a
+# chapter is the code of the previous one, plus the additions and changes
+# the chapter explains. Run a chapter from this folder with
+#
+#     cargo run -p ch08-units-and-selection
+#     cargo run -p ch11-firing-and-damage --example battle
+#
+# or with `cargo run` inside the chapter's folder. All chapters share one
+# build folder, so Bevy is compiled only once.
+[workspace]
+resolver = "3"
+members = ["ch*"]
+
+# Compile our own code with light optimizations, so the game stays responsive
+# in debug builds...
+[profile.dev]
+opt-level = 1
+
+# ...and compile all dependencies (Bevy included) with full optimizations.
+# They are built only once, so this costs little and makes a huge difference.
+[profile.dev.package."*"]
+opt-level = 3
