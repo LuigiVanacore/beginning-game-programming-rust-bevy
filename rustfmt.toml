@@ -1,0 +1,2 @@
+# Listings are printed in the book: keep lines short enough for a page.
+max_width = 80

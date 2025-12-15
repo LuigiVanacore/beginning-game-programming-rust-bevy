@@ -1,0 +1,5 @@
+# Every text file uses Unix line endings, in the repository and in the
+# working copy, so the chapter folders differ only where the code does.
+* text=auto eol=lf
+# Shell scripts must keep Unix line endings to run with bash.
+*.sh text eol=lf

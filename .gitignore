@@ -1,0 +1,4 @@
+# Build output, shared by all the chapters.
+/target
+# Release packages made by the scripts of Chapter 25.
+/*/dist
