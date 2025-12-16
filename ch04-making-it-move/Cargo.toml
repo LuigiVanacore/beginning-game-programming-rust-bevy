@@ -1,0 +1,10 @@
+[package]
+name = "ch04-making-it-move"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# Bevy is pinned to an exact version on purpose: its API changes between
+# releases, and every chapter of the book must compile against the same one.
+bevy = "=0.20.1"
