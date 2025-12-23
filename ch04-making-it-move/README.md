@@ -1,6 +1,7 @@
-# ch03: Hello, Bevy
+# ch04: Making It Move
 
-A window and one tank sprite at its center. Run it from this folder:
+A field of ground and a tank that drives with the arrow keys, followed by
+the camera. Run it from this folder:
 
 ```sh
 cargo run
