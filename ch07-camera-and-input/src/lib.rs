@@ -5,6 +5,7 @@
 //! plugins and types.
 
 pub mod atlas;
+pub mod camera;
 pub mod map;
 
 /// Size of one map tile in world units.
