@@ -66,19 +66,40 @@ impl SpriteAtlas {
     }
 }
 
+/// How many pixels we leave out on each side of a cell.
+///
+/// The GPU samples textures with linear filtering: a pixel drawn at the very
+/// edge of a sprite is a blend of the last texel of the cell and the first
+/// texel of the cell next to it. On map tiles this shows up as thin lines
+/// between tiles. Sampling each cell from one pixel inside its border keeps
+/// the blend within the cell, and losing 1 pixel out of 128 is invisible.
+const CELL_INSET_PIXELS: u32 = 1;
+
+/// Builds the layout that cuts the sheet into cells, each slightly inset.
+///
+/// `TextureAtlasLayout::from_grid` would do the cutting for us, but it can't
+/// shrink the cells, so we add the rectangles one by one in index order.
+fn inset_grid_layout() -> TextureAtlasLayout {
+    let sheet_size = UVec2::new(ATLAS_COLUMNS, ATLAS_ROWS) * ATLAS_CELL_PIXELS;
+    let mut layout = TextureAtlasLayout::new_empty(sheet_size);
+    for row in 0..ATLAS_ROWS {
+        for column in 0..ATLAS_COLUMNS {
+            let corner = UVec2::new(column, row) * ATLAS_CELL_PIXELS;
+            let min = corner + UVec2::splat(CELL_INSET_PIXELS);
+            let max =
+                corner + UVec2::splat(ATLAS_CELL_PIXELS - CELL_INSET_PIXELS);
+            layout.add_texture(URect::from_corners(min, max));
+        }
+    }
+    layout
+}
+
 impl FromWorld for SpriteAtlas {
     fn from_world(world: &mut World) -> Self {
         let image = world.resource::<AssetServer>().load(ATLAS_PATH);
-        let layout = TextureAtlasLayout::from_grid(
-            UVec2::splat(ATLAS_CELL_PIXELS),
-            ATLAS_COLUMNS,
-            ATLAS_ROWS,
-            None,
-            None,
-        );
         let layout = world
             .resource_mut::<Assets<TextureAtlasLayout>>()
-            .add(layout);
+            .add(inset_grid_layout());
         SpriteAtlas { image, layout }
     }
 }
