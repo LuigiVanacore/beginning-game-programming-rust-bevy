@@ -1,4 +1,4 @@
-# ch06: The Map: Data and Tiles
+# ch07: Camera and Input
 
 The game as it is at the end of this chapter. Run it from this folder:
 
