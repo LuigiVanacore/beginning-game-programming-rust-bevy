@@ -12,32 +12,48 @@ mod math;
 use bevy::prelude::*;
 
 use crate::map::{Grid, MapData};
+use math::cursor_to_world;
 
 /// Marks the camera that shows the game world.
 #[derive(Component)]
 pub struct RtsCamera;
+
+/// The world position under the mouse cursor, or `None` when the cursor is
+/// outside the window. Updated after the camera moves, so systems that run
+/// after [`CameraSystems`] see where the cursor points on this frame.
+#[derive(Resource, Default, Debug)]
+pub struct WorldCursor(pub Option<Vec2>);
+
+/// The systems that move the camera. Systems that need the final camera
+/// position of the frame run after this set.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct CameraSystems;
 
 /// The camera and the player's controls for it.
 pub struct CameraPlugin;
 
 impl Plugin for CameraPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, spawn_camera).add_systems(
-            Update,
-            (
-                focus_on_start.run_if(resource_added::<Grid>),
+        app.init_resource::<WorldCursor>()
+            .add_systems(Startup, spawn_camera)
+            .add_systems(
+                Update,
                 (
-                    controls::pan_with_keyboard,
-                    controls::pan_at_screen_edge,
-                    controls::pan_with_mouse_drag,
-                    controls::zoom_with_wheel,
-                    controls::keep_inside_map,
+                    focus_on_start.run_if(resource_added::<Grid>),
+                    (
+                        controls::pan_with_keyboard,
+                        controls::pan_at_screen_edge,
+                        controls::pan_with_mouse_drag,
+                        controls::zoom_with_wheel,
+                        controls::keep_inside_map,
+                    )
+                        .chain()
+                        .run_if(resource_exists::<Grid>),
+                    track_cursor,
                 )
                     .chain()
-                    .run_if(resource_exists::<Grid>),
-            )
-                .chain(),
-        );
+                    .in_set(CameraSystems),
+            );
     }
 }
 
@@ -62,6 +78,22 @@ fn focus_on_start(
 ) {
     let start = grid.cell_center(map.starts[0]);
     camera.translation = start.extend(camera.translation.z);
+}
+
+fn track_cursor(
+    window: Single<&Window>,
+    camera: Single<(&Transform, &Projection), With<RtsCamera>>,
+    mut world_cursor: ResMut<WorldCursor>,
+) {
+    let (transform, projection) = *camera;
+    world_cursor.0 = window.cursor_position().map(|cursor| {
+        cursor_to_world(
+            cursor,
+            window.size(),
+            transform.translation.truncate(),
+            scale(projection),
+        )
+    });
 }
 
 /// The zoom of a camera: how many world units one screen pixel shows.
