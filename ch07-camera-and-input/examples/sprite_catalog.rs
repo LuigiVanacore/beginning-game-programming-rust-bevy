@@ -31,7 +31,7 @@ fn main() {
 }
 
 fn spawn_catalog(mut commands: Commands, atlas: Res<SpriteAtlas>) {
-    commands.spawn(Camera2d);
+    commands.spawn((Camera2d, Msaa::Off));
 
     let left = -(ATLAS_COLUMNS as f32 - 1.0) * CELL_STEP_X / 2.0;
     let top = (ATLAS_ROWS as f32 - 1.0) * CELL_STEP_Y / 2.0;
