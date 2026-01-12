@@ -1,0 +1,21 @@
+[package]
+name = "ch08-units-and-selection"
+version = "0.1.0"
+edition = "2024"
+description = "A small 2D real-time strategy game built with Bevy, written as the example project of a game programming book."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+# Bevy is pinned to an exact version on purpose: its API changes between
+# releases, and every chapter of the book must compile against the same one.
+bevy = "=0.20.1"
+
+# Bevy systems take their data as parameters, so they often have many of
+# them, and queries have long types. Both are normal in Bevy code.
+[lints.clippy]
+too_many_arguments = "allow"
+type_complexity = "allow"
+
+[lib]
+name = "dustfall"
