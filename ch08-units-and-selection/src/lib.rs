@@ -7,6 +7,8 @@
 pub mod atlas;
 pub mod camera;
 pub mod map;
+pub mod selection;
+pub mod units;
 
 /// Size of one map tile in world units.
 ///
