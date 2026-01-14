@@ -1,9 +1,11 @@
-//! Dustfall, chapter 7: explore the map with an RTS camera.
+//! Dustfall, chapter 8: two armies on the map, and selecting your own units.
 
 use bevy::prelude::*;
 use dustfall::atlas::AtlasPlugin;
 use dustfall::camera::CameraPlugin;
 use dustfall::map::MapPlugin;
+use dustfall::selection::SelectionPlugin;
+use dustfall::units::UnitsPlugin;
 
 fn main() {
     App::new()
@@ -15,6 +17,12 @@ fn main() {
             }),
             ..default()
         }))
-        .add_plugins((AtlasPlugin, MapPlugin, CameraPlugin))
+        .add_plugins((
+            AtlasPlugin,
+            MapPlugin,
+            CameraPlugin,
+            UnitsPlugin,
+            SelectionPlugin,
+        ))
         .run();
 }
