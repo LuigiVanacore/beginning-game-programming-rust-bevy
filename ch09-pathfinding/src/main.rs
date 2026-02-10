@@ -1,9 +1,10 @@
-//! Dustfall, chapter 8: two armies on the map, and selecting your own units.
+//! Dustfall, chapter 9: select your units and move them around the map.
 
 use bevy::prelude::*;
 use dustfall::atlas::AtlasPlugin;
 use dustfall::camera::CameraPlugin;
 use dustfall::map::MapPlugin;
+use dustfall::movement::MovementPlugin;
 use dustfall::selection::SelectionPlugin;
 use dustfall::units::UnitsPlugin;
 
@@ -23,6 +24,7 @@ fn main() {
             CameraPlugin,
             UnitsPlugin,
             SelectionPlugin,
+            MovementPlugin,
         ))
         .run();
 }
