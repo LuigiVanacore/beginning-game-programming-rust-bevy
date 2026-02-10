@@ -7,6 +7,7 @@
 pub mod atlas;
 pub mod camera;
 pub mod map;
+pub mod movement;
 pub mod selection;
 pub mod units;
 
