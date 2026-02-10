@@ -4,8 +4,6 @@
 mod combat_stats;
 mod team;
 
-use std::collections::{HashSet, VecDeque};
-
 use bevy::prelude::*;
 
 use crate::TILE_SIZE;
@@ -58,6 +56,18 @@ impl UnitKind {
             }
             UnitKind::Scout => 22.0,
             UnitKind::Tank | UnitKind::Hovertank => 26.0,
+        }
+    }
+
+    /// Top speed, in world units per second (a tile is 64).
+    pub fn speed(self) -> f32 {
+        match self {
+            UnitKind::Worker => 90.0,
+            UnitKind::Trooper => 80.0,
+            UnitKind::RocketTrooper => 70.0,
+            UnitKind::Scout => 160.0,
+            UnitKind::Tank => 70.0,
+            UnitKind::Hovertank => 110.0,
         }
     }
 
@@ -127,8 +137,7 @@ fn spawn_starting_armies(
 
     for team in Team::ALL {
         let start = map.starts[team.start_index()];
-        let cells =
-            cells_around(&grid, start, MovementLayer::Ground, unit_count);
+        let cells = grid.cells_around(start, MovementLayer::Ground, unit_count);
         let kinds = STARTING_ARMY
             .iter()
             .flat_map(|&(kind, count)| std::iter::repeat_n(kind, count));
@@ -141,37 +150,4 @@ fn spawn_starting_armies(
             ));
         }
     }
-}
-
-/// The `count` cells closest to `start` that a unit on `layer` can stand on
-/// and walk to, nearest first. A breadth-first search: it visits the cells in
-/// rings of growing distance and never crosses an obstacle, so no unit ends
-/// up walled in behind a forest.
-fn cells_around(
-    grid: &Grid,
-    start: UVec2,
-    layer: MovementLayer,
-    count: usize,
-) -> Vec<UVec2> {
-    let mut found = Vec::new();
-    let mut visited = HashSet::from([start]);
-    let mut queue = VecDeque::from([start]);
-
-    while let Some(cell) = queue.pop_front() {
-        if !grid.is_passable(cell, layer) {
-            continue;
-        }
-        found.push(cell);
-        if found.len() == count {
-            break;
-        }
-        for offset in [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y] {
-            if let Some(next) = grid.cell(cell.as_ivec2() + offset)
-                && visited.insert(next)
-            {
-                queue.push_back(next);
-            }
-        }
-    }
-    found
 }
