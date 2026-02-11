@@ -1,6 +1,8 @@
 //! The grid: the map seen as a matrix of cells, used to convert between
 //! world positions and cells and to answer "can a unit stand here?".
 
+use std::collections::{HashSet, VecDeque};
+
 use bevy::prelude::*;
 
 use super::format::{MapData, Terrain};
@@ -103,6 +105,71 @@ impl Grid {
             Terrain::Canal | Terrain::Ice => layer == MovementLayer::Hover,
             Terrain::Forest | Terrain::MushroomForest => false,
         }
+    }
+
+    /// The `count` cells closest to `start` that a unit on `layer` can stand
+    /// on and walk to, nearest first. A breadth-first search: it visits the
+    /// cells in rings of growing distance and never crosses an obstacle, so
+    /// no unit ends up walled in behind a forest. Empty if `start` itself is
+    /// not passable.
+    pub fn cells_around(
+        &self,
+        start: UVec2,
+        layer: MovementLayer,
+        count: usize,
+    ) -> Vec<UVec2> {
+        let mut found = Vec::new();
+        let mut visited = HashSet::from([start]);
+        let mut queue = VecDeque::from([start]);
+
+        while let Some(cell) = queue.pop_front() {
+            if !self.is_passable(cell, layer) {
+                continue;
+            }
+            found.push(cell);
+            if found.len() == count {
+                break;
+            }
+            for next in self.orthogonal_neighbors(cell) {
+                if visited.insert(next) {
+                    queue.push_back(next);
+                }
+            }
+        }
+        found
+    }
+
+    /// The passable cell closest to `target`, which may be `target` itself.
+    /// This search crosses obstacles: it answers "where can I go that is
+    /// near the forest I clicked on?".
+    pub fn nearest_passable(
+        &self,
+        target: UVec2,
+        layer: MovementLayer,
+    ) -> Option<UVec2> {
+        let mut visited = HashSet::from([target]);
+        let mut queue = VecDeque::from([target]);
+        while let Some(cell) = queue.pop_front() {
+            if self.is_passable(cell, layer) {
+                return Some(cell);
+            }
+            for next in self.orthogonal_neighbors(cell) {
+                if visited.insert(next) {
+                    queue.push_back(next);
+                }
+            }
+        }
+        None
+    }
+
+    /// The up to four cells sharing an edge with `cell`.
+    fn orthogonal_neighbors(
+        &self,
+        cell: UVec2,
+    ) -> impl Iterator<Item = UVec2> + '_ {
+        [IVec2::X, IVec2::Y, IVec2::NEG_X, IVec2::NEG_Y]
+            .into_iter()
+            .filter_map(move |offset| self.cell(cell.as_ivec2() + offset))
     }
 
     fn index(&self, cell: UVec2) -> usize {
