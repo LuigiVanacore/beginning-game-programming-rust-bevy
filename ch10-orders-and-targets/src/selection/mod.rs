@@ -13,6 +13,7 @@ mod rings;
 use bevy::prelude::*;
 
 use crate::camera::CameraSystems;
+use crate::orders::OrderSystems;
 
 const SELECTION_COLOR: Color = Color::srgb(0.3, 1.0, 0.4);
 
@@ -37,7 +38,8 @@ impl Plugin for SelectionPlugin {
                     groups::use_control_groups,
                     mouse::draw_selection_box,
                 )
-                    .after(CameraSystems),
+                    .after(CameraSystems)
+                    .after(OrderSystems),
             );
     }
 }
@@ -74,7 +76,7 @@ fn select(
 
 /// The unit whose circle contains `point`; the closest one if several
 /// overlap. Units are `(id, position, radius)`.
-fn unit_at<T>(
+pub fn unit_at<T>(
     units: impl IntoIterator<Item = (T, Vec2, f32)>,
     point: Vec2,
 ) -> Option<T> {
