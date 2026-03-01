@@ -1,5 +1,6 @@
 //! Units: the components every unit carries and the starting armies. The
-//! [`team`]s and health ([`combat_stats`]) live in their own modules.
+//! [`team`]s, and health and weapons ([`combat_stats`]), live in their own
+//! modules.
 
 mod combat_stats;
 mod team;
@@ -9,7 +10,8 @@ use bevy::prelude::*;
 use crate::TILE_SIZE;
 use crate::atlas::{SpriteAtlas, UnitSprite};
 use crate::map::{Grid, MapData, MovementLayer};
-pub use combat_stats::Health;
+use crate::orders::Order;
+pub use combat_stats::{ArmorClass, Health, Weapon, WeaponKind, WeaponStats};
 pub use team::{PLAYER_TEAM, Team};
 
 /// Units are drawn above the terrain and the props.
@@ -17,7 +19,7 @@ const UNIT_Z: f32 = 2.0;
 
 /// What a unit is. Its stats derive from it.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[require(Transform, Visibility)]
+#[require(Transform, Visibility, Order)]
 pub enum UnitKind {
     Worker,
     Trooper,
@@ -71,6 +73,35 @@ impl UnitKind {
         }
     }
 
+    /// The unit's gun, if it has one. Workers don't fight.
+    pub fn weapon(self) -> Option<WeaponStats> {
+        use WeaponKind::*;
+        let (range, damage, cooldown, kind) = match self {
+            UnitKind::Worker => return None,
+            UnitKind::Trooper => (160.0, 6.0, 0.8, Bullet),
+            UnitKind::RocketTrooper => (200.0, 18.0, 1.8, Rocket),
+            UnitKind::Scout => (150.0, 5.0, 0.5, Bullet),
+            UnitKind::Tank => (220.0, 22.0, 1.6, Shell),
+            UnitKind::Hovertank => (180.0, 12.0, 1.0, Plasma),
+        };
+        Some(WeaponStats {
+            range,
+            damage,
+            cooldown,
+            kind,
+        })
+    }
+
+    pub fn armor(self) -> ArmorClass {
+        match self {
+            UnitKind::Worker | UnitKind::Trooper | UnitKind::RocketTrooper => {
+                ArmorClass::Infantry
+            }
+            UnitKind::Scout | UnitKind::Hovertank => ArmorClass::LightVehicle,
+            UnitKind::Tank => ArmorClass::HeavyVehicle,
+        }
+    }
+
     pub fn max_health(self) -> u32 {
         // Placeholder values: real stats come from a data file in chapter 12.
         match self {
@@ -106,25 +137,35 @@ impl Plugin for UnitsPlugin {
     }
 }
 
-/// Everything a new unit needs. Bevy adds the required components
-/// (`Transform`, `Visibility`) by itself.
-pub fn unit_bundle(
+/// Spawns a unit with everything it needs. Bevy adds the required components
+/// (`Transform`, `Visibility`, `Order`) by itself.
+pub fn spawn_unit(
+    commands: &mut Commands,
     kind: UnitKind,
     team: Team,
     position: Vec2,
     atlas: &SpriteAtlas,
-) -> impl Bundle {
+) -> Entity {
     let mut sprite = atlas.sprite(kind.sprite().index(team.color()), TILE_SIZE);
     // Every unit sprite faces east; the red team starts in the east, so it
     // faces west, towards the enemy.
     sprite.flip_x = team == Team::Red;
-    (
+    let mut unit = commands.spawn((
         kind,
         team,
         Health::full(kind.max_health()),
         sprite,
         Transform::from_translation(position.extend(UNIT_Z)),
-    )
+    ));
+    // Only some units are armed: the weapon is a component of its own, so
+    // combat systems never see the others.
+    if let Some(stats) = kind.weapon() {
+        unit.insert(Weapon {
+            stats,
+            cooldown_left: 0.0,
+        });
+    }
+    unit.id()
 }
 
 fn spawn_starting_armies(
@@ -142,12 +183,13 @@ fn spawn_starting_armies(
             .iter()
             .flat_map(|&(kind, count)| std::iter::repeat_n(kind, count));
         for (kind, cell) in kinds.zip(cells) {
-            commands.spawn(unit_bundle(
+            spawn_unit(
+                &mut commands,
                 kind,
                 team,
                 grid.cell_center(cell),
                 &atlas,
-            ));
+            );
         }
     }
 }
