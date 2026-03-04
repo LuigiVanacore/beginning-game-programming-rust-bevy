@@ -1,10 +1,13 @@
-//! Dustfall, chapter 9: select your units and move them around the map.
+//! Dustfall, chapter 10: units take orders, and armed units choose targets
+//! and chase them into range.
 
 use bevy::prelude::*;
 use dustfall::atlas::AtlasPlugin;
 use dustfall::camera::CameraPlugin;
+use dustfall::combat::CombatPlugin;
 use dustfall::map::MapPlugin;
 use dustfall::movement::MovementPlugin;
+use dustfall::orders::OrdersPlugin;
 use dustfall::selection::SelectionPlugin;
 use dustfall::units::UnitsPlugin;
 
@@ -24,7 +27,9 @@ fn main() {
             CameraPlugin,
             UnitsPlugin,
             SelectionPlugin,
+            OrdersPlugin,
             MovementPlugin,
+            CombatPlugin,
         ))
         .run();
 }
