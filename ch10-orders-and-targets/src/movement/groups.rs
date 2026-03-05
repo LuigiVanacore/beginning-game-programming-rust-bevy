@@ -12,7 +12,7 @@ use crate::map::{Grid, MovementLayer};
 /// spreads out instead of piling up. Units are `(id, position, layer)`; the
 /// result pairs each id with its destination. Units that find no room are
 /// left out.
-pub(super) fn group_destinations<T: Copy>(
+pub fn group_destinations<T: Copy>(
     grid: &Grid,
     units: &[(T, Vec2, MovementLayer)],
     target: Vec2,
