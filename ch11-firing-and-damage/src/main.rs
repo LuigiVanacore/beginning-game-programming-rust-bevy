@@ -1,5 +1,4 @@
-//! Dustfall, chapter 10: units take orders, and armed units choose targets
-//! and chase them into range.
+//! Dustfall, chapter 11: the two armies can fight.
 
 use bevy::prelude::*;
 use dustfall::atlas::AtlasPlugin;
