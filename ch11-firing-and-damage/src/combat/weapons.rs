@@ -1,8 +1,9 @@
-//! Getting in range: units chase their target until it is in the range of
-//! their weapon. Firing comes in chapter 11.
+//! Getting in range and firing: units chase their target until it is in
+//! range, then face it and shoot whenever the weapon is ready.
 
 use bevy::prelude::*;
 
+use super::effects::{EffectAssets, spawn_projectile};
 use super::{Target, gap};
 use crate::map::{Grid, MovementLayer};
 use crate::movement::{Path, plan_route};
@@ -79,4 +80,48 @@ fn head_for(
         Some(new_path) => commands.entity(unit).insert(new_path),
         None => commands.entity(unit).remove::<Path>(),
     };
+}
+
+/// Units shoot at their target when it is in range and the weapon is ready.
+pub(super) fn fire_weapons(
+    mut commands: Commands,
+    time: Res<Time>,
+    assets: Res<EffectAssets>,
+    mut fighters: Query<(&Transform, &mut Weapon, &Target, &mut Sprite)>,
+    bodies: Query<(&Transform, &UnitKind)>,
+) {
+    for (transform, mut weapon, target, sprite) in &mut fighters {
+        weapon.cooldown_left =
+            (weapon.cooldown_left - time.delta_secs()).max(0.0);
+        let Ok((target_transform, target_kind)) = bodies.get(target.0) else {
+            continue;
+        };
+        let position = transform.translation.truncate();
+        let target_position = target_transform.translation.truncate();
+        if gap(position, target_position, target_kind.radius())
+            > weapon.stats.range
+        {
+            continue;
+        }
+        // Face the target, even when the gun is still reloading.
+        face(sprite, target_position.x < position.x);
+        if weapon.cooldown_left > 0.0 {
+            continue;
+        }
+        weapon.cooldown_left = weapon.stats.cooldown;
+        spawn_projectile(
+            &mut commands,
+            &assets,
+            position,
+            target.0,
+            weapon.stats,
+        );
+    }
+}
+
+/// Flips a sprite to face west or east.
+fn face(mut sprite: Mut<Sprite>, west: bool) {
+    if sprite.flip_x != west {
+        sprite.flip_x = west;
+    }
 }
