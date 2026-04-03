@@ -1,6 +1,5 @@
 //! A battle without the player: two groups meet at the center of the map
-//! with attack-move orders. Useful to watch and tune combat. Until chapter 11
-//! gives the weapons something to fire, the units stop once in range.
+//! with attack-move orders. Useful to watch and tune combat.
 //!
 //! cargo run --example battle
 
