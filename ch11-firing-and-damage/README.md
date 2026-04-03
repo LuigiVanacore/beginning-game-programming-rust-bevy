@@ -1,4 +1,4 @@
-# ch10: Orders and Targets
+# ch11: Firing and Damage
 
 The game as it is at the end of this chapter. Run it from this folder:
 
