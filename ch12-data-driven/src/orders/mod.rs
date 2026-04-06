@@ -54,6 +54,7 @@ pub struct OrdersPlugin;
 impl Plugin for OrdersPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CommandMode>()
+            .configure_sets(Update, OrderSystems.after(CameraSystems))
             .add_systems(
                 Update,
                 (
@@ -63,7 +64,6 @@ impl Plugin for OrdersPlugin {
                 )
                     .chain()
                     .in_set(OrderSystems)
-                    .after(CameraSystems)
                     .run_if(resource_exists::<Grid>),
             )
             .add_systems(
