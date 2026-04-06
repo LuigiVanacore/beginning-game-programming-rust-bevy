@@ -11,6 +11,7 @@ use std::collections::VecDeque;
 
 use bevy::prelude::*;
 
+use crate::TILE_SIZE;
 use crate::map::{Grid, MovementLayer};
 pub use groups::group_destinations;
 use pathfinding::{find_path, smooth_path};
@@ -65,4 +66,53 @@ pub fn plan_route(
         waypoints.push_back(destination);
     }
     Some(Path(waypoints))
+}
+
+/// Keeps a unit heading for `goal_cell`, planning a new route only when the
+/// goal changed: called every frame by systems that chase moving targets,
+/// it must not run A* every frame. A unit already in the goal cell walks to
+/// its center and stops there.
+pub fn head_towards(
+    commands: &mut Commands,
+    grid: &Grid,
+    unit: Entity,
+    position: Vec2,
+    goal_cell: UVec2,
+    layer: MovementLayer,
+    path: Option<&Path>,
+) {
+    let path_end = path
+        .and_then(|path| path.0.back())
+        .and_then(|&end| grid.world_to_cell(end));
+    if path_end == Some(goal_cell) {
+        return; // Already on the way.
+    }
+    let center = grid.cell_center(goal_cell);
+    if grid.world_to_cell(position) == Some(goal_cell)
+        && position.distance(center) < 2.0
+    {
+        return; // Arrived.
+    }
+    match plan_route(grid, position, center, layer) {
+        Some(new_path) => commands.entity(unit).insert(new_path),
+        None => commands.entity(unit).remove::<Path>(),
+    };
+}
+
+/// The cell from which a unit at `from` should approach something standing at
+/// `target` with the given radius: a free cell next to it, on the unit's side.
+/// Used to walk up to crystals and buildings, whose own cells are blocked.
+pub fn approach_cell(
+    grid: &Grid,
+    target: Vec2,
+    radius: f32,
+    from: Vec2,
+    layer: MovementLayer,
+) -> Option<UVec2> {
+    let direction = (from - target).try_normalize().unwrap_or(Vec2::NEG_Y);
+    let point = target + direction * (radius + TILE_SIZE * 0.5);
+    let cell = grid
+        .world_to_cell(point)
+        .or_else(|| grid.world_to_cell(target))?;
+    grid.nearest_passable(cell, layer)
 }
