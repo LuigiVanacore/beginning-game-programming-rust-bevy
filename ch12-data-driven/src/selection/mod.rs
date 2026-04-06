@@ -21,7 +21,7 @@ const SELECTION_COLOR: Color = Color::srgb(0.3, 1.0, 0.4);
 #[derive(Component, Debug)]
 pub struct Selected;
 
-/// Selecting units, and control groups.
+/// Selecting units and structures, and control groups.
 pub struct SelectionPlugin;
 
 impl Plugin for SelectionPlugin {
