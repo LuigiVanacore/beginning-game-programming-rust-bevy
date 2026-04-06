@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::effects::{EffectAssets, spawn_explosion};
 use super::{Died, Hit};
-use crate::units::{ArmorClass, Health, UnitKind, WeaponKind};
+use crate::units::{Armor, ArmorClass, Body, Health, WeaponKind};
 
 /// How much of a weapon's damage gets through an armor. The numbers make
 /// every unit strong against something and weak against something else.
@@ -25,11 +25,14 @@ fn damage_multiplier(weapon: WeaponKind, armor: ArmorClass) -> f32 {
         (Shell, Infantry) => 1.5,
         (Shell, LightVehicle) => 1.2,
         (Shell, HeavyVehicle) => 0.8,
-        // Plasma: a bit of everything. Its strength, against structures,
-        // comes in chapter 13.
+        (Bullet, Structure) => 0.3,
+        (Rocket, Structure) => 1.0,
+        (Shell, Structure) => 1.0,
+        // Plasma: a bit of everything, and it melts buildings.
         (Plasma, Infantry) => 0.8,
         (Plasma, LightVehicle) => 1.0,
         (Plasma, HeavyVehicle) => 0.8,
+        (Plasma, Structure) => 2.0,
     }
 }
 
@@ -37,17 +40,18 @@ fn damage_multiplier(weapon: WeaponKind, armor: ArmorClass) -> f32 {
 pub(super) fn apply_hits(
     mut hits: MessageReader<Hit>,
     mut deaths: MessageWriter<Died>,
-    mut units: Query<(&mut Health, &UnitKind, &Transform)>,
+    mut units: Query<(&mut Health, &Armor, &Body, &Transform)>,
 ) {
     for hit in hits.read() {
-        let Ok((mut health, kind, transform)) = units.get_mut(hit.target)
+        let Ok((mut health, armor, body, transform)) =
+            units.get_mut(hit.target)
         else {
             continue; // Already gone.
         };
         if health.current == 0 {
             continue; // Already died this frame: report it only once.
         }
-        let damage = hit.damage * damage_multiplier(hit.weapon, kind.armor());
+        let damage = hit.damage * damage_multiplier(hit.weapon, armor.0);
         // Every hit does at least one point of damage.
         let damage = (damage.round() as u32).max(1);
         health.current = health.current.saturating_sub(damage);
@@ -55,7 +59,7 @@ pub(super) fn apply_hits(
             deaths.write(Died {
                 entity: hit.target,
                 position: transform.translation.truncate(),
-                radius: kind.radius(),
+                radius: body.radius,
             });
         }
     }
