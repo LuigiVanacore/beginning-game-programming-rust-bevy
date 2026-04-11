@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use crate::selection::Selected;
-use crate::units::{Health, UnitKind};
+use crate::units::{Body, Health};
 
 const BAR_HEIGHT: f32 = 5.0;
 /// How far above the top of the unit's circle the bar floats.
@@ -33,9 +33,9 @@ pub fn plugin(app: &mut App) {
 fn add_health_bar(
     add: On<Add<Health>>,
     mut commands: Commands,
-    kinds: Query<&UnitKind>,
+    bodies: Query<&Body>,
 ) {
-    let radius = kinds.get(add.entity).map_or(20.0, |kind| kind.radius());
+    let radius = bodies.get(add.entity).map_or(20.0, |body| body.radius);
     let width = radius * 2.0;
     commands.entity(add.entity).with_children(|unit| {
         unit.spawn((
