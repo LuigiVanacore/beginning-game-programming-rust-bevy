@@ -6,9 +6,9 @@ use bevy::prelude::*;
 use super::effects::{EffectAssets, spawn_projectile};
 use super::{Target, gap};
 use crate::map::{Grid, MovementLayer};
-use crate::movement::{Path, plan_route};
+use crate::movement::{Path, approach_cell, head_towards};
 use crate::orders::Order;
-use crate::units::{UnitKind, Weapon};
+use crate::units::{Body, Locomotion, Weapon};
 
 /// Units with a target out of range walk towards it; in range, they stop to
 /// shoot. Attack-moving units with no target walk on to their destination.
@@ -18,20 +18,23 @@ pub(super) fn chase_targets(
     fighters: Query<(
         Entity,
         &Transform,
-        &UnitKind,
+        &Locomotion,
         &Weapon,
         &Order,
         Option<&Target>,
         Option<&Path>,
     )>,
-    bodies: Query<(&Transform, &UnitKind)>,
+    bodies: Query<(&Transform, &Body)>,
 ) {
-    for (entity, transform, kind, weapon, order, target, path) in &fighters {
+    for (entity, transform, locomotion, weapon, order, target, path) in
+        &fighters
+    {
         let position = transform.translation.truncate();
+        let layer = locomotion.layer;
         let goal = match target.map(|target| bodies.get(target.0)) {
-            Some(Ok((target_transform, target_kind))) => {
+            Some(Ok((target_transform, target_body))) => {
                 let target_position = target_transform.translation.truncate();
-                let radius = target_kind.radius();
+                let radius = target_body.radius;
                 if gap(position, target_position, radius) <= weapon.stats.range
                 {
                     if path.is_some() {
@@ -39,47 +42,40 @@ pub(super) fn chase_targets(
                     }
                     continue;
                 }
-                target_position
+                // A free cell beside the target, on the unit's side: the
+                // cell nearest to a structure's center may be behind it.
+                approach_cell(&grid, target_position, radius, position, layer)
             }
             Some(Err(_)) => continue,
-            None => match *order {
-                Order::AttackMove { destination } => destination,
-                _ => continue,
-            },
+            None => attack_move_goal(&grid, order, layer),
         };
-        let walker = (entity, position, kind.movement_layer());
-        head_for(&mut commands, &grid, walker, goal, path, target.is_some());
+        if let Some(goal) = goal {
+            head_towards(
+                &mut commands,
+                &grid,
+                entity,
+                position,
+                goal,
+                layer,
+                path,
+            );
+        }
     }
 }
 
-/// Keeps a unit heading for `goal`, planning a new route only when the goal
-/// moved to another cell: planning every frame would waste time on the same
-/// path. A unit that isn't chasing anyone stops once it is in the goal cell.
-fn head_for(
-    commands: &mut Commands,
+/// Where an attack-moving unit with no target walks. The destination may
+/// be on a cell the unit can't enter (a structure, a canal): it aims for
+/// the nearest one it can.
+fn attack_move_goal(
     grid: &Grid,
-    (unit, position, layer): (Entity, Vec2, MovementLayer),
-    goal: Vec2,
-    path: Option<&Path>,
-    chasing: bool,
-) {
-    let Some(goal_cell) = grid
-        .world_to_cell(goal)
+    order: &Order,
+    layer: MovementLayer,
+) -> Option<UVec2> {
+    let Order::AttackMove { destination } = *order else {
+        return None;
+    };
+    grid.world_to_cell(destination)
         .and_then(|cell| grid.nearest_passable(cell, layer))
-    else {
-        return;
-    };
-    let current_end = path
-        .and_then(|path| path.0.back())
-        .and_then(|&end| grid.world_to_cell(end));
-    let arrived = !chasing && grid.world_to_cell(position) == Some(goal_cell);
-    if current_end == Some(goal_cell) || arrived {
-        return;
-    }
-    match plan_route(grid, position, grid.cell_center(goal_cell), layer) {
-        Some(new_path) => commands.entity(unit).insert(new_path),
-        None => commands.entity(unit).remove::<Path>(),
-    };
 }
 
 /// Units shoot at their target when it is in range and the weapon is ready.
@@ -88,17 +84,17 @@ pub(super) fn fire_weapons(
     time: Res<Time>,
     assets: Res<EffectAssets>,
     mut fighters: Query<(&Transform, &mut Weapon, &Target, &mut Sprite)>,
-    bodies: Query<(&Transform, &UnitKind)>,
+    bodies: Query<(&Transform, &Body)>,
 ) {
     for (transform, mut weapon, target, sprite) in &mut fighters {
         weapon.cooldown_left =
             (weapon.cooldown_left - time.delta_secs()).max(0.0);
-        let Ok((target_transform, target_kind)) = bodies.get(target.0) else {
+        let Ok((target_transform, target_body)) = bodies.get(target.0) else {
             continue;
         };
         let position = transform.translation.truncate();
         let target_position = target_transform.translation.truncate();
-        if gap(position, target_position, target_kind.radius())
+        if gap(position, target_position, target_body.radius)
             > weapon.stats.range
         {
             continue;
