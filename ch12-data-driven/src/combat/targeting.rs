@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::{NOTICE_DISTANCE, Target, gap};
 use crate::movement::Path;
 use crate::orders::Order;
-use crate::units::{Team, UnitKind, Weapon};
+use crate::units::{Body, Team, Weapon};
 
 /// A body that can be shot at: id, position, team, radius.
 type Candidate = (Entity, Vec2, Team, f32);
@@ -77,18 +77,13 @@ pub(super) fn choose_targets(
         &mut Order,
         Option<&Target>,
     )>,
-    everyone: Query<(Entity, &Transform, &Team, &UnitKind)>,
+    everyone: Query<(Entity, &Transform, &Team, &Body)>,
 ) {
     let bodies = Bodies::new(
         everyone
             .iter()
-            .map(|(entity, transform, team, kind)| {
-                (
-                    entity,
-                    transform.translation.truncate(),
-                    *team,
-                    kind.radius(),
-                )
+            .map(|(entity, transform, team, body)| {
+                (entity, transform.translation.truncate(), *team, body.radius)
             })
             .collect(),
     );
