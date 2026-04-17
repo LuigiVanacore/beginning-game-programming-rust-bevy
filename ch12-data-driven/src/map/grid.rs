@@ -9,7 +9,7 @@ use super::format::{MapData, Terrain};
 use crate::TILE_SIZE;
 
 /// How a unit moves, which decides the cells it can enter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Deserialize)]
 pub enum MovementLayer {
     /// Infantry and wheeled or tracked vehicles: ground only.
     Ground,
