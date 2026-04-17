@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use crate::map::Grid;
-use crate::units::UnitKind;
+use crate::units::{Body, Locomotion};
 
 /// How fast overlapping units slide apart, in world units per second.
 const SEPARATION_SPEED: f32 = 60.0;
@@ -18,25 +18,25 @@ const SEPARATION_SPEED: f32 = 60.0;
 pub(super) fn separate_units(
     time: Res<Time>,
     grid: Res<Grid>,
-    mut units: Query<(&mut Transform, &UnitKind)>,
+    mut units: Query<(&mut Transform, &Body, &Locomotion)>,
 ) {
     let bodies: Vec<(Vec2, f32)> = units
         .iter()
-        .map(|(transform, kind)| {
-            (transform.translation.truncate(), kind.radius())
+        .map(|(transform, body, _)| {
+            (transform.translation.truncate(), body.radius)
         })
         .collect();
     let pushes =
         separation_pushes(&bodies, SEPARATION_SPEED * time.delta_secs());
 
-    for ((mut transform, kind), push) in units.iter_mut().zip(pushes) {
+    for ((mut transform, _, locomotion), push) in units.iter_mut().zip(pushes) {
         if push == Vec2::ZERO {
             continue;
         }
         let pushed = transform.translation.truncate() + push;
         let allowed = grid
             .world_to_cell(pushed)
-            .is_some_and(|cell| grid.is_passable(cell, kind.movement_layer()));
+            .is_some_and(|cell| grid.is_passable(cell, locomotion.layer));
         if allowed {
             transform.translation = pushed.extend(transform.translation.z);
         }
