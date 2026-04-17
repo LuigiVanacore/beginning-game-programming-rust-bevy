@@ -11,7 +11,30 @@ pub mod map;
 pub mod movement;
 pub mod orders;
 pub mod selection;
+pub mod stats;
+pub mod structures;
 pub mod units;
+
+use bevy::prelude::*;
+
+/// Every plugin of the game, in one group, so the game and the examples
+/// build the same app.
+pub struct GamePlugins;
+
+impl PluginGroup for GamePlugins {
+    fn build(self) -> bevy::app::PluginGroupBuilder {
+        bevy::app::PluginGroupBuilder::start::<Self>()
+            .add(atlas::AtlasPlugin)
+            .add(map::MapPlugin)
+            .add(stats::StatsPlugin)
+            .add(camera::CameraPlugin)
+            .add(structures::StructuresPlugin)
+            .add(selection::SelectionPlugin)
+            .add(orders::OrdersPlugin)
+            .add(movement::MovementPlugin)
+            .add(combat::CombatPlugin)
+    }
+}
 
 /// Size of one map tile in world units.
 ///
