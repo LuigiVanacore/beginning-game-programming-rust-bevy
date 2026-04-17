@@ -4,7 +4,7 @@ use bevy::prelude::*;
 
 use super::Path;
 use crate::selection::Selected;
-use crate::units::UnitKind;
+use crate::units::Locomotion;
 
 const ROUTE_COLOR: Color = Color::srgba(0.3, 1.0, 0.4, 0.35);
 
@@ -16,12 +16,13 @@ pub(super) fn follow_paths(
         Entity,
         &mut Transform,
         &mut Sprite,
-        &UnitKind,
+        &Locomotion,
         &mut Path,
     )>,
 ) {
-    for (entity, mut transform, mut sprite, kind, mut path) in &mut units {
-        let budget = kind.speed() * time.delta_secs();
+    for (entity, mut transform, mut sprite, locomotion, mut path) in &mut units
+    {
+        let budget = locomotion.speed * time.delta_secs();
         let start = transform.translation.truncate();
         let (position, west) = walk(start, &mut path, budget);
         transform.translation = position.extend(transform.translation.z);
