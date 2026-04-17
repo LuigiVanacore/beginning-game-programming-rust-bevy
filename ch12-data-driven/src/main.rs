@@ -1,14 +1,8 @@
-//! Dustfall, chapter 11: the two armies can fight.
+//! Dustfall, chapter 12: the game's numbers come from a data file, and each
+//! team starts with a base.
 
 use bevy::prelude::*;
-use dustfall::atlas::AtlasPlugin;
-use dustfall::camera::CameraPlugin;
-use dustfall::combat::CombatPlugin;
-use dustfall::map::MapPlugin;
-use dustfall::movement::MovementPlugin;
-use dustfall::orders::OrdersPlugin;
-use dustfall::selection::SelectionPlugin;
-use dustfall::units::UnitsPlugin;
+use dustfall::GamePlugins;
 
 fn main() {
     App::new()
@@ -20,15 +14,6 @@ fn main() {
             }),
             ..default()
         }))
-        .add_plugins((
-            AtlasPlugin,
-            MapPlugin,
-            CameraPlugin,
-            UnitsPlugin,
-            SelectionPlugin,
-            OrdersPlugin,
-            MovementPlugin,
-            CombatPlugin,
-        ))
+        .add_plugins(GamePlugins)
         .run();
 }
