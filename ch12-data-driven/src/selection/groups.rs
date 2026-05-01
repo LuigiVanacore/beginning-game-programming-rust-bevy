@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::{SelectMode, Selected, select};
-use crate::units::UnitKind;
+use crate::units::Body;
 
 /// The saved selections, one per digit key.
 #[derive(Resource, Default)]
@@ -17,7 +17,7 @@ pub(super) fn use_control_groups(
     keys: Res<ButtonInput<KeyCode>>,
     mut groups: ResMut<ControlGroups>,
     selected: Query<Entity, With<Selected>>,
-    units: Query<(), With<UnitKind>>,
+    units: Query<(), With<Body>>,
 ) {
     let Some(digit) =
         (0..10).find(|&digit| keys.just_pressed(digit_key(digit)))
