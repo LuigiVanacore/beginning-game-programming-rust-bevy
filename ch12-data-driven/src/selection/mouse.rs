@@ -1,5 +1,5 @@
-//! Selecting with the mouse: a click picks one unit, a drag draws a box
-//! around several units. Shift adds to the selection.
+//! Selecting with the mouse: a click picks one unit or structure, a drag
+//! draws a box around several units. Shift adds to the selection.
 
 use bevy::prelude::*;
 
@@ -7,7 +7,7 @@ use super::{
     SELECTION_COLOR, SelectMode, Selected, select, unit_at, units_in_rect,
 };
 use crate::camera::WorldCursor;
-use crate::units::{PLAYER_TEAM, Team, UnitKind};
+use crate::units::{Body, Locomotion, PLAYER_TEAM, Team};
 
 /// The cursor must move this many pixels, with the button held, for a click
 /// to become a selection box.
@@ -28,8 +28,9 @@ pub(super) struct DragStart {
     world: Vec2,
 }
 
-/// The player's selectable units: id, position, radius.
-type Candidate = (Entity, Vec2, f32);
+/// The player's selectable entities: id, position, radius, and whether it
+/// moves (a unit) or not (a structure).
+type Candidate = (Entity, Vec2, f32, bool);
 
 pub(super) fn select_with_mouse(
     mut commands: Commands,
@@ -38,7 +39,7 @@ pub(super) fn select_with_mouse(
     window: Single<&Window>,
     world_cursor: Res<WorldCursor>,
     mut drag: ResMut<Drag>,
-    units: Query<(Entity, &Transform, &UnitKind, &Team)>,
+    selectable: Query<(Entity, &Transform, &Body, &Team, Has<Locomotion>)>,
     selected: Query<Entity, With<Selected>>,
 ) {
     let (Some(screen), Some(world)) =
@@ -61,7 +62,7 @@ pub(super) fn select_with_mouse(
     };
 
     let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-    let own = own_candidates(&units);
+    let own = own_candidates(&selectable);
     if start.screen.distance(screen) < DRAG_THRESHOLD {
         select_clicked(&mut commands, &selected, &own, world, shift);
     } else {
@@ -70,15 +71,20 @@ pub(super) fn select_with_mouse(
     }
 }
 
-/// What can be selected: only the player's own units.
+/// What can be selected: only the player's own units and structures.
 fn own_candidates(
-    units: &Query<(Entity, &Transform, &UnitKind, &Team)>,
+    selectable: &Query<(Entity, &Transform, &Body, &Team, Has<Locomotion>)>,
 ) -> Vec<Candidate> {
-    units
+    selectable
         .iter()
-        .filter(|(.., team)| **team == PLAYER_TEAM)
-        .map(|(entity, transform, kind, _)| {
-            (entity, transform.translation.truncate(), kind.radius())
+        .filter(|(.., team, _)| **team == PLAYER_TEAM)
+        .map(|(entity, transform, body, _, mobile)| {
+            (
+                entity,
+                transform.translation.truncate(),
+                body.radius,
+                mobile,
+            )
         })
         .collect()
 }
@@ -92,7 +98,10 @@ fn select_clicked(
     world: Vec2,
     shift: bool,
 ) {
-    match (unit_at(own.iter().copied(), world), shift) {
+    let circles = own
+        .iter()
+        .map(|&(entity, position, radius, _)| (entity, position, radius));
+    match (unit_at(circles, world), shift) {
         (Some(unit), true) if selected.contains(unit) => {
             commands.entity(unit).remove::<Selected>();
         }
@@ -108,7 +117,7 @@ fn select_clicked(
     }
 }
 
-/// A box: the units inside it become the selection, or join it with Shift.
+/// A box picks units only: structures are selected with a click.
 fn select_boxed(
     commands: &mut Commands,
     selected: &Query<Entity, With<Selected>>,
@@ -116,7 +125,11 @@ fn select_boxed(
     area: Rect,
     shift: bool,
 ) {
-    let units = units_in_rect(own.iter().copied(), area);
+    let mobile = own
+        .iter()
+        .filter(|(.., mobile)| *mobile)
+        .map(|&(entity, position, radius, _)| (entity, position, radius));
+    let units = units_in_rect(mobile, area);
     let mode = if shift {
         SelectMode::Add
     } else {
