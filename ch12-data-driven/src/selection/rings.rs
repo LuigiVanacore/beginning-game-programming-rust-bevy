@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use super::{SELECTION_COLOR, Selected};
-use crate::units::UnitKind;
+use crate::units::Body;
 
 /// The selection rings are drawn just below their unit.
 const RING_Z: f32 = -0.5;
@@ -39,9 +39,9 @@ pub(super) fn add_selection_ring(
     add: On<Add<Selected>>,
     mut commands: Commands,
     rings: Res<RingAssets>,
-    kinds: Query<&UnitKind>,
+    bodies: Query<&Body>,
 ) {
-    let radius = kinds.get(add.entity).map_or(20.0, |kind| kind.radius());
+    let radius = bodies.get(add.entity).map_or(20.0, |body| body.radius);
     commands.entity(add.entity).with_child((
         SelectionRing,
         Mesh2d(rings.mesh.clone()),
