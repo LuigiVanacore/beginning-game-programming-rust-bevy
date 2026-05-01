@@ -10,7 +10,7 @@ use crate::camera::WorldCursor;
 use crate::map::{Grid, MovementLayer};
 use crate::movement::Path;
 use crate::selection::{Selected, unit_at};
-use crate::units::{PLAYER_TEAM, Team, UnitKind, Weapon};
+use crate::units::{Body, Locomotion, PLAYER_TEAM, Team, Weapon};
 
 /// A selected unit, as the orders need it: id, position, layer.
 type Mover = (Entity, Vec2, MovementLayer);
@@ -36,8 +36,8 @@ pub(super) fn give_orders(
     mut mode: ResMut<CommandMode>,
     world_cursor: Res<WorldCursor>,
     grid: Res<Grid>,
-    selected: Query<(Entity, &Transform, &UnitKind), With<Selected>>,
-    targets: Query<(Entity, &Transform, &UnitKind, &Team)>,
+    selected: Query<(Entity, &Transform, &Locomotion), With<Selected>>,
+    targets: Query<(Entity, &Transform, &Body, &Team)>,
 ) {
     let Some(cursor) = world_cursor.0 else {
         return;
@@ -49,12 +49,8 @@ pub(super) fn give_orders(
     }
     let units: Vec<Mover> = selected
         .iter()
-        .map(|(entity, transform, kind)| {
-            (
-                entity,
-                transform.translation.truncate(),
-                kind.movement_layer(),
-            )
+        .map(|(entity, transform, locomotion)| {
+            (entity, transform.translation.truncate(), locomotion.layer)
         })
         .collect();
 
@@ -83,14 +79,14 @@ pub(super) fn give_orders(
 
 /// The enemy under the cursor.
 fn enemy_at(
-    targets: &Query<(Entity, &Transform, &UnitKind, &Team)>,
+    targets: &Query<(Entity, &Transform, &Body, &Team)>,
     cursor: Vec2,
 ) -> Option<Entity> {
     let enemies = targets
         .iter()
         .filter(|(_, _, _, team)| **team != PLAYER_TEAM)
-        .map(|(entity, transform, kind, _)| {
-            (entity, transform.translation.truncate(), kind.radius())
+        .map(|(entity, transform, body, _)| {
+            (entity, transform.translation.truncate(), body.radius)
         });
     unit_at(enemies, cursor)
 }
@@ -130,7 +126,7 @@ fn order_attack(
 pub(super) fn stop_units(
     mut commands: Commands,
     keys: Res<ButtonInput<KeyCode>>,
-    selected: Query<Entity, With<Selected>>,
+    selected: Query<Entity, (With<Selected>, With<Locomotion>)>,
 ) {
     if keys.just_pressed(KeyCode::KeyS) {
         for unit in &selected {
