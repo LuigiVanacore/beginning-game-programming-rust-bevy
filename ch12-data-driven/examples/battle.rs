@@ -4,15 +4,15 @@
 //! cargo run --example battle
 
 use bevy::prelude::*;
-use dustfall::TILE_SIZE;
-use dustfall::atlas::{AtlasPlugin, SpriteAtlas};
-use dustfall::camera::{CameraPlugin, CameraSystems, RtsCamera};
-use dustfall::combat::CombatPlugin;
-use dustfall::map::{Grid, MapPlugin, MovementLayer};
-use dustfall::movement::{MovementPlugin, plan_route};
-use dustfall::orders::{Order, OrdersPlugin};
-use dustfall::selection::SelectionPlugin;
-use dustfall::units::{Team, UnitKind, UnitsPlugin, spawn_unit};
+use dustfall::atlas::SpriteAtlas;
+use dustfall::camera::{CameraSystems, RtsCamera};
+use dustfall::map::{Grid, MovementLayer};
+use dustfall::movement::plan_route;
+use dustfall::orders::Order;
+use dustfall::stats::Stats;
+use dustfall::structures::MatchStarted;
+use dustfall::units::{Team, UnitKind, spawn_unit};
+use dustfall::{GamePlugins, TILE_SIZE};
 
 /// Each side of the battle.
 const ARMY: [(UnitKind, usize); 5] = [
@@ -22,6 +22,10 @@ const ARMY: [(UnitKind, usize); 5] = [
     (UnitKind::Tank, 2),
     (UnitKind::Hovertank, 1),
 ];
+
+/// Inserted once the battle has started.
+#[derive(Resource)]
+struct BattleStarted;
 
 fn main() {
     App::new()
@@ -33,20 +37,12 @@ fn main() {
             }),
             ..default()
         }))
-        .add_plugins((
-            AtlasPlugin,
-            MapPlugin,
-            CameraPlugin,
-            UnitsPlugin,
-            SelectionPlugin,
-            OrdersPlugin,
-            MovementPlugin,
-            CombatPlugin,
-        ))
+        .add_plugins(GamePlugins)
         .add_systems(
             Update,
             start_battle
-                .run_if(resource_added::<Grid>)
+                .run_if(resource_exists::<MatchStarted>)
+                .run_if(not(resource_exists::<BattleStarted>))
                 .after(CameraSystems),
         )
         .run();
@@ -55,9 +51,11 @@ fn main() {
 fn start_battle(
     mut commands: Commands,
     grid: Res<Grid>,
+    stats: Res<Stats>,
     atlas: Res<SpriteAtlas>,
     mut camera: Single<&mut Transform, With<RtsCamera>>,
 ) {
+    commands.insert_resource(BattleStarted);
     let center = grid.world_size() / 2.0;
     camera.translation = center.extend(camera.translation.z);
 
@@ -80,14 +78,14 @@ fn start_battle(
 
         for (kind, cell) in kinds.zip(cells) {
             let position = grid.cell_center(cell);
-            let unit = spawn_unit(&mut commands, kind, team, position, &atlas);
+            let unit =
+                spawn_unit(&mut commands, &stats, &atlas, kind, team, position);
             let order = Order::AttackMove {
                 destination: enemy_home,
             };
             commands.entity(unit).insert(order);
-            if let Some(path) =
-                plan_route(&grid, position, enemy_home, kind.movement_layer())
-            {
+            let layer = stats.unit(kind).layer;
+            if let Some(path) = plan_route(&grid, position, enemy_home, layer) {
                 commands.entity(unit).insert(path);
             }
         }
