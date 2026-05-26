@@ -5,6 +5,7 @@
 //! |------------------------------|---------------------------------------|
 //! | Right click on the ground    | move, ignoring enemies                |
 //! | Right click on an enemy      | attack that enemy                     |
+//! | Right click on crystals      | workers harvest, the others move      |
 //! | A, then left click           | attack-move: walk, fight what you meet |
 //! | S                            | stop                                  |
 //!
@@ -32,6 +33,8 @@ pub enum Order {
     AttackMove { destination: Vec2 },
     /// Chasing and attacking one enemy until it dies.
     Attack(Entity),
+    /// Carrying crystals from a deposit to a command center, over and over.
+    Harvest(Entity),
 }
 
 /// Whether the next left click selects units or gives an attack-move order.
