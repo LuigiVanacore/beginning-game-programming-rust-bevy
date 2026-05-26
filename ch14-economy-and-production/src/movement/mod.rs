@@ -16,6 +16,10 @@ use crate::map::{Grid, MovementLayer};
 pub use groups::group_destinations;
 use pathfinding::{find_path, smooth_path};
 
+/// How close a worker walks to what it works on, a deposit, a drop-off or
+/// a site: from the worker's center to the border of the target.
+pub const WORK_REACH: f32 = TILE_SIZE * 1.25;
+
 /// The points a unit still has to walk through, in world coordinates. The
 /// last one is its destination; the component is removed on arrival.
 #[derive(Component, Debug, Default)]
@@ -115,4 +119,28 @@ pub fn approach_cell(
         .world_to_cell(point)
         .or_else(|| grid.world_to_cell(target))?;
     grid.nearest_passable(cell, layer)
+}
+
+/// Brings a unit within `reach` of the edge of something at `target` with
+/// the given radius, like a worker going to a deposit. Returns
+/// true once it is there, and stops it; until then it walks to a free cell
+/// beside the target, on its own side.
+pub fn walk_within(
+    commands: &mut Commands,
+    grid: &Grid,
+    (unit, position, layer): (Entity, Vec2, MovementLayer),
+    path: Option<&Path>,
+    (target, radius): (Vec2, f32),
+    reach: f32,
+) -> bool {
+    if (position.distance(target) - radius).max(0.0) <= reach {
+        if path.is_some() {
+            commands.entity(unit).remove::<Path>();
+        }
+        return true;
+    }
+    if let Some(cell) = approach_cell(grid, target, radius, position, layer) {
+        head_towards(commands, grid, unit, position, cell, layer, path);
+    }
+    false
 }
