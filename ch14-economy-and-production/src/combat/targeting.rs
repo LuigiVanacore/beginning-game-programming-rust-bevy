@@ -58,7 +58,8 @@ pub(super) fn finish_orders(
         let done = match *order {
             Order::Move | Order::AttackMove { .. } => !moving && !fighting,
             Order::Attack(_) => !armed,
-            Order::Idle => false,
+            // Harvesting ends when the harvest system runs out of deposits.
+            Order::Idle | Order::Harvest(_) => false,
         };
         if done {
             *order = Order::Idle;
@@ -90,7 +91,7 @@ pub(super) fn choose_targets(
     for (entity, transform, team, weapon, mut order, current) in &mut fighters {
         let position = transform.translation.truncate();
         let target = match *order {
-            Order::Move => None,
+            Order::Move | Order::Harvest(_) => None,
             Order::Attack(enemy) => {
                 let alive = bodies.alive(enemy).map(|(entity, ..)| entity);
                 if alive.is_none() {
