@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::TILE_SIZE;
 use crate::atlas::{SpriteAtlas, UnitSprite};
+use crate::economy::Harvester;
 use crate::orders::Order;
 use crate::stats::Stats;
 pub use combat_stats::{
@@ -82,13 +83,17 @@ pub fn spawn_unit(
         sprite,
         Transform::from_translation(position.extend(UNIT_Z)),
     ));
-    // Only some units are armed: the weapon is a component of its own, so
-    // the systems that use it never see the other units.
+    // Only some units are armed, and only workers harvest: these are
+    // components of their own, so the systems that use them never see
+    // the other units.
     if let Some(weapon) = unit_stats.weapon {
         unit.insert(Weapon {
             stats: weapon,
             cooldown_left: 0.0,
         });
+    }
+    if kind == UnitKind::Worker {
+        unit.insert(Harvester::default());
     }
     unit.id()
 }
