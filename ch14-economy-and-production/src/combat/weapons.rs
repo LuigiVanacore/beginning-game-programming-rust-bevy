@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::effects::{EffectAssets, spawn_projectile};
 use super::{Target, gap};
 use crate::map::{Grid, MovementLayer};
-use crate::movement::{Path, approach_cell, head_towards};
+use crate::movement::{Path, head_towards, walk_within};
 use crate::orders::Order;
 use crate::units::{Body, Locomotion, Weapon};
 
@@ -31,35 +31,27 @@ pub(super) fn chase_targets(
     {
         let position = transform.translation.truncate();
         let layer = locomotion.layer;
-        let goal = match target.map(|target| bodies.get(target.0)) {
-            Some(Ok((target_transform, target_body))) => {
-                let target_position = target_transform.translation.truncate();
-                let radius = target_body.radius;
-                if gap(position, target_position, radius) <= weapon.stats.range
-                {
-                    if path.is_some() {
-                        commands.entity(entity).remove::<Path>();
-                    }
-                    continue;
-                }
-                // A free cell beside the target, on the unit's side: the
-                // cell nearest to a structure's center may be behind it.
-                approach_cell(&grid, target_position, radius, position, layer)
+        let Some(target) = target else {
+            if let Some(goal) = attack_move_goal(&grid, order, layer) {
+                head_towards(
+                    &mut commands,
+                    &grid,
+                    entity,
+                    position,
+                    goal,
+                    layer,
+                    path,
+                );
             }
-            Some(Err(_)) => continue,
-            None => attack_move_goal(&grid, order, layer),
+            continue;
         };
-        if let Some(goal) = goal {
-            head_towards(
-                &mut commands,
-                &grid,
-                entity,
-                position,
-                goal,
-                layer,
-                path,
-            );
-        }
+        let Ok((target_transform, body)) = bodies.get(target.0) else {
+            continue;
+        };
+        let unit = (entity, position, layer);
+        let target_at = (target_transform.translation.truncate(), body.radius);
+        let range = weapon.stats.range;
+        walk_within(&mut commands, &grid, unit, path, target_at, range);
     }
 }
 
