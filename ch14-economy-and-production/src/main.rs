@@ -1,5 +1,4 @@
-//! Dustfall, chapter 12: the game's numbers come from a data file, and each
-//! team starts with a base.
+//! Dustfall, chapter 14: harvest crystals and train an army.
 
 use bevy::prelude::*;
 use dustfall::GamePlugins;
