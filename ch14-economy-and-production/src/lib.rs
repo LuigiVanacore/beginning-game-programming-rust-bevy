@@ -7,6 +7,7 @@
 pub mod atlas;
 pub mod camera;
 pub mod combat;
+pub mod economy;
 pub mod map;
 pub mod movement;
 pub mod orders;
@@ -29,6 +30,7 @@ impl PluginGroup for GamePlugins {
             .add(stats::StatsPlugin)
             .add(camera::CameraPlugin)
             .add(structures::StructuresPlugin)
+            .add(economy::EconomyPlugin)
             .add(selection::SelectionPlugin)
             .add(orders::OrdersPlugin)
             .add(movement::MovementPlugin)
