@@ -1,12 +1,14 @@
-//! Orders given with the mouse (move, attack, attack-move) and with
+//! Orders given with the mouse (move, attack, harvest, attack-move) and with
 //! the keyboard (stop, attack-move mode).
 
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::group::send_group;
 use super::markers::{ATTACK_COLOR, MOVE_COLOR, spawn_marker};
 use super::{CommandMode, Order};
 use crate::camera::WorldCursor;
+use crate::economy::{DEPOSIT_RADIUS, Deposit, HarvestStep, Harvester};
 use crate::map::{Grid, MovementLayer};
 use crate::movement::Path;
 use crate::selection::{Selected, unit_at};
@@ -29,15 +31,28 @@ pub(super) fn choose_command_mode(
     }
 }
 
+/// What a click can give orders to, and point at: Bevy fills every field,
+/// as if each were a parameter of the system.
+#[derive(SystemParam)]
+pub(super) struct ClickOrders<'w, 's> {
+    commands: Commands<'w, 's>,
+    grid: Res<'w, Grid>,
+    harvesters: Query<'w, 's, &'static mut Harvester, With<Selected>>,
+    targets: Query<
+        'w,
+        's,
+        (Entity, &'static Transform, &'static Body, &'static Team),
+    >,
+    deposits: Query<'w, 's, (Entity, &'static Transform), With<Deposit>>,
+}
+
 /// Turns the clicks of the player into orders for the selected units.
 pub(super) fn give_orders(
-    mut commands: Commands,
     mut buttons: ResMut<ButtonInput<MouseButton>>,
     mut mode: ResMut<CommandMode>,
     world_cursor: Res<WorldCursor>,
-    grid: Res<Grid>,
     selected: Query<(Entity, &Transform, &Locomotion), With<Selected>>,
-    targets: Query<(Entity, &Transform, &Body, &Team)>,
+    mut orders: ClickOrders,
 ) {
     let Some(cursor) = world_cursor.0 else {
         return;
@@ -57,7 +72,7 @@ pub(super) fn give_orders(
     match *mode {
         CommandMode::AttackMove => {
             if left {
-                order_attack_move(&mut commands, &grid, &units, cursor);
+                orders.attack_move(&units, cursor);
             }
             // Either button ends the mode (right click cancels it). The
             // click is used up: selection must not see it.
@@ -65,15 +80,38 @@ pub(super) fn give_orders(
             buttons.clear_just_pressed(MouseButton::Left);
             buttons.clear_just_pressed(MouseButton::Right);
         }
-        CommandMode::Normal if right => {
-            if let Some(enemy) = enemy_at(&targets, cursor) {
-                order_attack(&mut commands, &units, enemy, cursor);
-            } else {
-                send_group(&mut commands, &grid, &units, cursor, Order::Move);
-                spawn_marker(&mut commands, cursor, MOVE_COLOR);
-            }
-        }
+        CommandMode::Normal if right => orders.right_click(&units, cursor),
         CommandMode::Normal => {}
+    }
+}
+
+impl ClickOrders<'_, '_> {
+    /// A right click orders what the cursor points at: attack an enemy,
+    /// harvest a deposit if any worker is selected, or move there.
+    fn right_click(&mut self, units: &[Mover], cursor: Vec2) {
+        let commands = &mut self.commands;
+        if let Some(enemy) = enemy_at(&self.targets, cursor) {
+            order_attack(commands, units, enemy, cursor);
+        } else if let Some(deposit) = deposit_at(&self.deposits, cursor)
+            && !self.harvesters.is_empty()
+        {
+            let harvesters = &mut self.harvesters;
+            order_harvest(
+                commands, &self.grid, units, harvesters, deposit, cursor,
+            );
+        } else {
+            send_group(commands, &self.grid, units, cursor, Order::Move);
+            spawn_marker(commands, cursor, MOVE_COLOR);
+        }
+    }
+
+    /// Every unit walks to the cursor, fighting what it meets.
+    fn attack_move(&mut self, units: &[Mover], cursor: Vec2) {
+        let order = Order::AttackMove {
+            destination: cursor,
+        };
+        send_group(&mut self.commands, &self.grid, units, cursor, order);
+        spawn_marker(&mut self.commands, cursor, ATTACK_COLOR);
     }
 }
 
@@ -91,18 +129,15 @@ fn enemy_at(
     unit_at(enemies, cursor)
 }
 
-/// Every unit walks to the cursor, fighting what it meets.
-fn order_attack_move(
-    commands: &mut Commands,
-    grid: &Grid,
-    units: &[Mover],
+/// The crystal deposit under the cursor.
+fn deposit_at(
+    deposits: &Query<(Entity, &Transform), With<Deposit>>,
     cursor: Vec2,
-) {
-    let order = Order::AttackMove {
-        destination: cursor,
-    };
-    send_group(commands, grid, units, cursor, order);
-    spawn_marker(commands, cursor, ATTACK_COLOR);
+) -> Option<Entity> {
+    let deposits = deposits.iter().map(|(entity, transform)| {
+        (entity, transform.translation.truncate(), DEPOSIT_RADIUS)
+    });
+    unit_at(deposits, cursor)
 }
 
 /// Every unit attacks `enemy`. The combat systems plan the chase: here we
@@ -120,6 +155,39 @@ fn order_attack(
             .remove::<Path>();
     }
     spawn_marker(commands, cursor, ATTACK_COLOR);
+}
+
+/// Workers start harvesting `deposit`, the other units walk to it. A
+/// worker that already carries crystals brings them home first. The
+/// harvest system plans their trips.
+fn order_harvest(
+    commands: &mut Commands,
+    grid: &Grid,
+    units: &[Mover],
+    harvesters: &mut Query<&mut Harvester, With<Selected>>,
+    deposit: Entity,
+    cursor: Vec2,
+) {
+    for (unit, ..) in units {
+        if let Ok(mut harvester) = harvesters.get_mut(*unit) {
+            harvester.step = if harvester.carrying > 0 {
+                HarvestStep::ToDropOff
+            } else {
+                HarvestStep::ToDeposit
+            };
+            commands
+                .entity(*unit)
+                .insert(Order::Harvest(deposit))
+                .remove::<Path>();
+        }
+    }
+    let others: Vec<Mover> = units
+        .iter()
+        .copied()
+        .filter(|(unit, ..)| !harvesters.contains(*unit))
+        .collect();
+    send_group(commands, grid, &others, cursor, Order::Move);
+    spawn_marker(commands, cursor, MOVE_COLOR);
 }
 
 /// S stops the selected units where they are.
