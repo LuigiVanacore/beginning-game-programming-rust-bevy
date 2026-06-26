@@ -6,6 +6,7 @@ use super::kind::FOOTPRINT_SIZE;
 use super::placement::{exit_cell, find_site, spawn_structure};
 use super::{Footprint, MatchStarted, StructureKind};
 use crate::atlas::SpriteAtlas;
+use crate::economy::Treasury;
 use crate::map::{Grid, MapData, MovementLayer};
 use crate::stats::Stats;
 use crate::units::{Team, UnitKind, spawn_unit};
@@ -60,6 +61,7 @@ pub(super) fn spawn_bases(
         });
         spawner.units(around);
     }
+    commands.insert_resource(Treasury::new(stats.economy.starting_crystals));
     commands.insert_resource(MatchStarted);
 }
 
