@@ -10,7 +10,18 @@ use crate::atlas::StructureSprite;
 pub(super) const FOOTPRINT_SIZE: UVec2 = UVec2::splat(2);
 
 /// The kinds of structures.
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[derive(
+    Component,
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Deserialize,
+)]
 #[require(Transform, Visibility)]
 pub enum StructureKind {
     CommandCenter,
