@@ -5,7 +5,7 @@ use std::collections::{HashSet, VecDeque};
 
 use bevy::prelude::*;
 
-use super::{Footprint, STRUCTURE_Z, StructureKind};
+use super::{Footprint, Producer, STRUCTURE_Z, StructureKind};
 use crate::TILE_SIZE;
 use crate::atlas::SpriteAtlas;
 use crate::map::{Grid, MovementLayer};
@@ -30,7 +30,7 @@ pub fn spawn_structure(
     let structure_stats = stats.structure(kind);
     let size = kind.size().as_vec2() * TILE_SIZE;
 
-    let structure = commands.spawn((
+    let mut structure = commands.spawn((
         kind,
         team,
         footprint,
@@ -46,6 +46,9 @@ pub fn spawn_structure(
         // a shader.)
         children![team_pad(team, size)],
     ));
+    if !structure_stats.produces.is_empty() {
+        structure.insert(Producer::default());
+    }
     structure.id()
 }
 
