@@ -1,0 +1,80 @@
+//! Orders: what each unit has been told to do, and the player's commands
+//! that give them.
+//!
+//! | Input                        | Order                                 |
+//! |------------------------------|---------------------------------------|
+//! | Right click on the ground    | move, ignoring enemies                |
+//! | Right click on an enemy      | attack that enemy                     |
+//! | Right click on crystals      | workers harvest, the others move      |
+//! | A, then left click           | attack-move: walk, fight what you meet |
+//! | S                            | stop                                  |
+//!
+//! The AI of chapter 21 will give the same orders, by inserting the same
+//! [`Order`] components: there is no separate rule set for the computer.
+
+mod clicks;
+mod group;
+mod markers;
+
+use bevy::prelude::*;
+
+use crate::camera::CameraSystems;
+use crate::map::Grid;
+
+/// What a unit is doing, as far as its commander is concerned.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Default)]
+pub enum Order {
+    /// Standing still. Armed units fire at enemies that come close.
+    #[default]
+    Idle,
+    /// Walking to a point, ignoring enemies: the way to retreat.
+    Move,
+    /// Walking to a point and fighting every enemy met on the way.
+    AttackMove { destination: Vec2 },
+    /// Chasing and attacking one enemy until it dies.
+    Attack(Entity),
+    /// Carrying crystals from a deposit to a command center, over and over.
+    Harvest(Entity),
+}
+
+/// Whether the next left click selects units or gives an attack-move order.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CommandMode {
+    #[default]
+    Normal,
+    /// The player pressed A: the next left click picks the destination.
+    AttackMove,
+}
+
+/// The systems that turn input into orders. Selection runs after them, so a
+/// click used for an order doesn't also change the selection.
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct OrderSystems;
+
+/// The player's orders and commands.
+pub struct OrdersPlugin;
+
+impl Plugin for OrdersPlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<CommandMode>()
+            .configure_sets(Update, OrderSystems.after(CameraSystems))
+            .add_systems(
+                Update,
+                (
+                    clicks::choose_command_mode,
+                    clicks::give_orders,
+                    clicks::stop_units,
+                )
+                    .chain()
+                    .in_set(OrderSystems)
+                    .run_if(resource_exists::<Grid>),
+            )
+            .add_systems(
+                Update,
+                (
+                    markers::draw_order_markers,
+                    markers::draw_attack_move_cursor,
+                ),
+            );
+    }
+}

@@ -1,0 +1,82 @@
+// Dustfall game data. Edit and restart the game: no need to recompile.
+//
+// Distances are in world units (a tile is 64), times in seconds.
+(
+    units: {
+        Worker: (
+            cost: 50, supply: 1, build_time: 10.0,
+            health: 40, armor: Infantry, radius: 16.0,
+            speed: 90.0, layer: Ground,
+            weapon: None,
+        ),
+        Trooper: (
+            cost: 75, supply: 1, build_time: 14.0,
+            health: 60, armor: Infantry, radius: 16.0,
+            speed: 80.0, layer: Ground,
+            weapon: Some((
+                range: 160.0, damage: 6.0, cooldown: 0.8, kind: Bullet,
+            )),
+        ),
+        RocketTrooper: (
+            cost: 100, supply: 1, build_time: 18.0,
+            health: 50, armor: Infantry, radius: 16.0,
+            speed: 70.0, layer: Ground,
+            weapon: Some((
+                range: 200.0, damage: 18.0, cooldown: 1.8, kind: Rocket,
+            )),
+        ),
+        Scout: (
+            cost: 100, supply: 2, build_time: 16.0,
+            health: 80, armor: LightVehicle, radius: 22.0,
+            speed: 160.0, layer: Ground,
+            weapon: Some((
+                range: 150.0, damage: 5.0, cooldown: 0.5, kind: Bullet,
+            )),
+        ),
+        Tank: (
+            cost: 250, supply: 3, build_time: 28.0,
+            health: 200, armor: HeavyVehicle, radius: 26.0,
+            speed: 70.0, layer: Ground,
+            weapon: Some((
+                range: 220.0, damage: 22.0, cooldown: 1.6, kind: Shell,
+            )),
+        ),
+        Hovertank: (
+            cost: 200, supply: 3, build_time: 24.0,
+            health: 150, armor: LightVehicle, radius: 26.0,
+            speed: 110.0, layer: Hover,
+            weapon: Some((
+                range: 180.0, damage: 12.0, cooldown: 1.0, kind: Plasma,
+            )),
+        ),
+    },
+    structures: {
+        CommandCenter: (
+            cost: 400, build_time: 60.0, health: 1500, supply: 10,
+            produces: [Worker],
+        ),
+        Barracks: (
+            cost: 150, build_time: 40.0, health: 800, supply: 0,
+            produces: [Trooper, RocketTrooper],
+        ),
+        Factory: (
+            cost: 200, build_time: 50.0, health: 1000, supply: 0,
+            produces: [Scout, Tank, Hovertank],
+        ),
+        Generator: (
+            cost: 100, build_time: 25.0, health: 400, supply: 10, produces: [],
+        ),
+    },
+    economy: (
+        starting_crystals: 200,
+        max_supply: 100,
+        // A worker fills up in `gather_time`, then carries its load home.
+        gather_time: 2.5,
+        cargo: 8,
+        rich_cargo: 12,
+        // Crystals in each cell of a deposit.
+        deposit_crystals: 400,
+        rich_deposit_crystals: 800,
+        max_queue: 5,
+    ),
+)
