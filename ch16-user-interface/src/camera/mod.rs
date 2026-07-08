@@ -10,6 +10,7 @@ mod controls;
 mod math;
 
 use bevy::prelude::*;
+use bevy::ui::RelativeCursorPosition;
 
 use crate::map::{Grid, MapData};
 use math::cursor_to_world;
@@ -23,6 +24,23 @@ pub struct RtsCamera;
 /// after [`CameraSystems`] see where the cursor points on this frame.
 #[derive(Resource, Default, Debug)]
 pub struct WorldCursor(pub Option<Vec2>);
+
+/// Marks the panels of the interface. While the cursor is over one of them it
+/// doesn't point at the world: [`WorldCursor`] is `None`, so clicks on a
+/// panel never select units or give orders. The panel also needs a
+/// `RelativeCursorPosition`, which Bevy keeps up to date.
+#[derive(Component, Default)]
+#[require(RelativeCursorPosition)]
+pub struct BlocksWorldInput;
+
+/// The height, in pixels, of the interface panel at the bottom of the window.
+/// The camera lets the player scroll far enough to see the south edge of the
+/// map above it.
+pub const BOTTOM_PANEL_HEIGHT: f32 = 202.0;
+
+/// The height, in pixels, of the resource bar at the top of the window: the
+/// north edge of the map stays visible below it.
+pub const TOP_BAR_HEIGHT: f32 = 36.0;
 
 /// The systems that move the camera. Systems that need the final camera
 /// position of the frame run after this set.
@@ -84,7 +102,12 @@ fn track_cursor(
     window: Single<&Window>,
     camera: Single<(&Transform, &Projection), With<RtsCamera>>,
     mut world_cursor: ResMut<WorldCursor>,
+    panels: Query<&RelativeCursorPosition, With<BlocksWorldInput>>,
 ) {
+    if panels.iter().any(RelativeCursorPosition::cursor_over) {
+        world_cursor.0 = None;
+        return;
+    }
     let (transform, projection) = *camera;
     world_cursor.0 = window.cursor_position().map(|cursor| {
         cursor_to_world(
@@ -102,4 +125,22 @@ pub fn scale(projection: &Projection) -> f32 {
         Projection::Orthographic(orthographic) => orthographic.scale,
         _ => 1.0,
     }
+}
+
+/// Moves the camera so that `target` is at the center of the part of the
+/// window between the two bars: the minimap and the idle worker button use
+/// it. `keep_inside_map` then keeps the view on the map.
+pub fn center_view_on(
+    transform: &mut Transform,
+    projection: &Projection,
+    target: Vec2,
+) {
+    let shift = bars_shift(scale(projection));
+    transform.translation = (target - shift).extend(transform.translation.z);
+}
+
+/// How far the middle of the part of the window between the bars is above
+/// the middle of the window, in world units at `scale`.
+fn bars_shift(scale: f32) -> Vec2 {
+    Vec2::new(0.0, (BOTTOM_PANEL_HEIGHT - TOP_BAR_HEIGHT) / 2.0) * scale
 }
