@@ -76,8 +76,6 @@ impl Plugin for EconomyPlugin {
                         .after(OrderSystems)
                         .before(MovementSystems)
                         .run_if(resource_exists::<MatchStarted>),
-                    bank::show_economy_in_title
-                        .run_if(resource_exists::<Treasury>),
                 ),
             );
     }
