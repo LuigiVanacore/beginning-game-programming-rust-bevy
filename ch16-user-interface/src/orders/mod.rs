@@ -9,9 +9,16 @@
 //! | A, then left click           | attack-move: walk, fight what you meet |
 //! | S                            | stop                                  |
 //!
+//! Commands that need no position on the map (stop, train a unit...) are
+//! [`PlayerCommand`] messages, sent by the keyboard and by the command card.
+//! The card is a 3×3 grid of slots, each with a fixed key (Q W E / A S D /
+//! Z X C): what a slot does depends on the selection, and is kept in the
+//! [`CommandCard`] resource, which the interface fills.
+//!
 //! The AI of chapter 21 will give the same orders, by inserting the same
 //! [`Order`] components: there is no separate rule set for the computer.
 
+mod card;
 mod clicks;
 mod group;
 mod markers;
@@ -20,6 +27,8 @@ use bevy::prelude::*;
 
 use crate::camera::CameraSystems;
 use crate::map::Grid;
+
+pub use card::{CARD_KEYS, CARD_SLOTS, CardAction, CommandCard};
 
 /// What a unit is doing, as far as its commander is concerned.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Default)]
@@ -51,16 +60,46 @@ pub enum CommandMode {
 #[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct OrderSystems;
 
+/// A command of the player that doesn't need a position on the map. The
+/// keyboard and the buttons of the command card both send these messages,
+/// so every command has one implementation, whatever triggered it.
+#[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayerCommand {
+    /// Train the unit at this index of `produces`, in the selected
+    /// structures.
+    Train(usize),
+    /// Remove the last unit from a queue, with a refund.
+    CancelTraining,
+    /// Remove one queued unit from one structure, with a refund: a click on
+    /// the queue in the selection panel.
+    CancelQueued {
+        structure: Entity,
+        index: usize,
+    },
+    Stop,
+    /// The next left click gives an attack-move order.
+    AttackMove,
+}
+
+/// A short message for the player: why a command was refused, or that
+/// something happened that needs their attention.
+#[derive(Message, Clone, Debug)]
+pub struct Notice(pub String);
+
 /// The player's orders and commands.
 pub struct OrdersPlugin;
 
 impl Plugin for OrdersPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<CommandMode>()
+            .init_resource::<CommandCard>()
+            .add_message::<PlayerCommand>()
+            .add_message::<Notice>()
             .configure_sets(Update, OrderSystems.after(CameraSystems))
             .add_systems(
                 Update,
                 (
+                    card::read_command_keys,
                     clicks::choose_command_mode,
                     clicks::give_orders,
                     clicks::stop_units,
