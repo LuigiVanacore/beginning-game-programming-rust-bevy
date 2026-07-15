@@ -2,8 +2,8 @@
 //! units.
 //!
 //! A structure covers 2 x 2 cells, which become impassable. With a structure
-//! selected, Q, W and E train the first, second and third unit it offers,
-//! and a right click sets the rally point where new units go.
+//! selected, the command card trains the units it offers, and a right click
+//! sets the rally point where new units go.
 
 mod bases;
 mod kind;
