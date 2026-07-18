@@ -5,7 +5,9 @@ use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 
 use super::math::{clamp_to_map, cursor_to_world, edge_direction, zoom_around};
-use super::{RtsCamera, scale};
+use super::{
+    BOTTOM_PANEL_HEIGHT, RtsCamera, TOP_BAR_HEIGHT, bars_shift, scale,
+};
 use crate::map::Grid;
 
 /// Scrolling speed, in screen pixels per second. Measuring it on the screen
@@ -147,11 +149,16 @@ pub(super) fn keep_inside_map(
     camera: Single<(&mut Transform, &Projection), With<RtsCamera>>,
 ) {
     let (mut transform, projection) = camera.into_inner();
-    let view_size = window.size() * scale(projection);
-    let center = clamp_to_map(
-        transform.translation.truncate(),
-        view_size,
-        grid.world_size(),
-    );
+    let scale = scale(projection);
+    // The bars hide the top and the bottom of the window: clamp the part
+    // between them. Its center is above the window's when the bottom panel
+    // is the taller.
+    let bars = (BOTTOM_PANEL_HEIGHT + TOP_BAR_HEIGHT).min(window.height());
+    let hidden = Vec2::new(0.0, bars * scale);
+    let shift = bars_shift(scale);
+    let visible_size = window.size() * scale - hidden;
+    let visible_center = transform.translation.truncate() + shift;
+    let center =
+        clamp_to_map(visible_center, visible_size, grid.world_size()) - shift;
     transform.translation = center.extend(transform.translation.z);
 }
