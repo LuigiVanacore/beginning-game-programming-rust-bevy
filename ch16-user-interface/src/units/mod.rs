@@ -34,6 +34,18 @@ pub enum UnitKind {
 }
 
 impl UnitKind {
+    /// The name shown to the player.
+    pub fn name(self) -> &'static str {
+        match self {
+            UnitKind::Worker => "Worker",
+            UnitKind::Trooper => "Trooper",
+            UnitKind::RocketTrooper => "Rocket trooper",
+            UnitKind::Scout => "Scout",
+            UnitKind::Tank => "Tank",
+            UnitKind::Hovertank => "Hovertank",
+        }
+    }
+
     /// The sprite of this unit kind (in the sheet's unit rows).
     pub fn sprite(self) -> UnitSprite {
         match self {
