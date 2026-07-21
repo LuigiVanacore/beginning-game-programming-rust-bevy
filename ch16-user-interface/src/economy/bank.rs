@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use crate::stats::Stats;
 use crate::structures::{Producer, StructureKind};
-use crate::units::{PLAYER_TEAM, SupplyCost, Team};
+use crate::units::{SupplyCost, Team};
 
 /// The crystals of each team.
 #[derive(Resource, Debug)]
@@ -96,23 +96,4 @@ pub(super) fn update_supply(
     }
     // Written only when a number changes, so that `is_changed` means it.
     supply.set_if_neq(Supply { used, limit });
-}
-
-/// Shows the player's crystals and supply in the window title, until the
-/// HUD of chapter 16 takes over.
-pub(super) fn show_economy_in_title(
-    treasury: Res<Treasury>,
-    supply: Res<Supply>,
-    mut window: Single<&mut Window>,
-) {
-    let title = format!(
-        "Dustfall | Crystals: {} | Supply: {}/{}",
-        treasury.crystals(PLAYER_TEAM),
-        supply.used(PLAYER_TEAM),
-        supply.limit(PLAYER_TEAM),
-    );
-    // Writing through `window` marks it as changed: only when needed.
-    if window.title != title {
-        window.title = title;
-    }
 }
