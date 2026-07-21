@@ -14,6 +14,7 @@ pub mod orders;
 pub mod selection;
 pub mod stats;
 pub mod structures;
+pub mod ui;
 pub mod units;
 
 use bevy::prelude::*;
@@ -35,6 +36,7 @@ impl PluginGroup for GamePlugins {
             .add(orders::OrdersPlugin)
             .add(movement::MovementPlugin)
             .add(combat::CombatPlugin)
+            .add(ui::UiPlugin)
     }
 }
 
