@@ -1,12 +1,12 @@
 //! Orders given with the mouse (move, attack, harvest, attack-move) and with
-//! the keyboard (stop, attack-move mode).
+//! the card (stop, attack-move mode).
 
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
 use super::group::send_group;
 use super::markers::{ATTACK_COLOR, MOVE_COLOR, spawn_marker};
-use super::{CommandMode, Order};
+use super::{CommandMode, Order, PlayerCommand};
 use crate::camera::WorldCursor;
 use crate::economy::{DEPOSIT_RADIUS, Deposit, HarvestStep, Harvester};
 use crate::map::{Grid, MovementLayer};
@@ -17,16 +17,20 @@ use crate::units::{Body, Locomotion, PLAYER_TEAM, Team, Weapon};
 /// A selected unit, as the orders need it: id, position, layer.
 type Mover = (Entity, Vec2, MovementLayer);
 
-/// A starts an attack-move; Escape, or losing the armed units from the
-/// selection, cancels it.
+/// The attack-move command starts the attack-move mode; Escape, or losing
+/// the armed units from the selection, cancels it.
 pub(super) fn choose_command_mode(
     keys: Res<ButtonInput<KeyCode>>,
+    mut player_commands: MessageReader<PlayerCommand>,
     mut mode: ResMut<CommandMode>,
     armed: Query<(), (With<Selected>, With<Weapon>)>,
 ) {
+    let attack_move = player_commands
+        .read()
+        .any(|command| *command == PlayerCommand::AttackMove);
     if armed.is_empty() || keys.just_pressed(KeyCode::Escape) {
         *mode = CommandMode::Normal;
-    } else if keys.just_pressed(KeyCode::KeyA) {
+    } else if attack_move {
         *mode = CommandMode::AttackMove;
     }
 }
@@ -190,13 +194,16 @@ fn order_harvest(
     spawn_marker(commands, cursor, MOVE_COLOR);
 }
 
-/// S stops the selected units where they are.
+/// The stop command stops the selected units where they are.
 pub(super) fn stop_units(
     mut commands: Commands,
-    keys: Res<ButtonInput<KeyCode>>,
+    mut player_commands: MessageReader<PlayerCommand>,
     selected: Query<Entity, (With<Selected>, With<Locomotion>)>,
 ) {
-    if keys.just_pressed(KeyCode::KeyS) {
+    if player_commands
+        .read()
+        .any(|command| *command == PlayerCommand::Stop)
+    {
         for unit in &selected {
             commands.entity(unit).insert(Order::Idle).remove::<Path>();
         }
