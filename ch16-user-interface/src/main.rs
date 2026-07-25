@@ -1,4 +1,5 @@
-//! Dustfall, chapter 14: harvest crystals and train an army.
+//! Dustfall, chapter 16: play through an interface, with a top bar, a
+//! command panel and a minimap.
 
 use bevy::prelude::*;
 use dustfall::GamePlugins;
