@@ -1,17 +1,15 @@
-//! The player's training orders: queueing units, and moving rally points.
+//! The player's training orders: queueing and cancelling units, and moving
+//! rally points.
 
 use bevy::prelude::*;
 
 use super::{Producer, StructureKind};
 use crate::camera::WorldCursor;
 use crate::economy::Treasury;
-use crate::orders::CommandMode;
+use crate::orders::{CommandMode, Notice, PlayerCommand};
 use crate::selection::Selected;
 use crate::stats::Stats;
 use crate::units::{PLAYER_TEAM, Team, UnitKind};
-
-/// The keys that train the first, second and third unit of a structure.
-const TRAIN_KEYS: [KeyCode; 3] = [KeyCode::KeyQ, KeyCode::KeyW, KeyCode::KeyE];
 
 /// The structures the player has selected that can train.
 type SelectedProducers<'w, 's> = Query<
@@ -21,24 +19,39 @@ type SelectedProducers<'w, 's> = Query<
     With<Selected>,
 >;
 
-/// Q, W and E train the first, second and third unit of the selected
-/// structures. The unit is paid for when it enters the queue.
+/// Trains or cancels units in the selected structures, on the player's
+/// commands (the keys or the command card). A unit is paid for when it
+/// enters the queue, and refunded if cancelled.
 pub(super) fn queue_units(
-    keys: Res<ButtonInput<KeyCode>>,
+    mut player_commands: MessageReader<PlayerCommand>,
+    mut notices: MessageWriter<Notice>,
     stats: Res<Stats>,
     mut treasury: ResMut<Treasury>,
     mut producers: SelectedProducers,
 ) {
-    let Some(slot) = TRAIN_KEYS.iter().position(|&key| keys.just_pressed(key))
-    else {
-        return;
-    };
-    if let Err(reason) = train(slot, &stats, &mut treasury, &mut producers) {
-        info!("cannot train: {reason}");
+    for command in player_commands.read() {
+        let refund = match *command {
+            PlayerCommand::Train(slot) => {
+                if let Err(reason) =
+                    train(slot, &stats, &mut treasury, &mut producers)
+                {
+                    notices.write(Notice(reason.to_string()));
+                }
+                None
+            }
+            PlayerCommand::CancelQueued { structure, index } => {
+                cancel_queued(&mut producers, structure, index)
+            }
+            PlayerCommand::CancelTraining => cancel_last(&mut producers),
+            _ => None,
+        };
+        if let Some(unit) = refund {
+            treasury.add(PLAYER_TEAM, stats.unit(unit).cost);
+        }
     }
 }
 
-/// Puts the unit of `slot` in one of the selected structures.
+/// Puts the unit of card `slot` in one of the selected structures.
 fn train(
     slot: usize,
     stats: &Stats,
@@ -46,7 +59,7 @@ fn train(
     producers: &mut SelectedProducers,
 ) -> Result<(), &'static str> {
     // A mixed selection trains in one kind of structure: the first in the
-    // order of `StructureKind`.
+    // order of `StructureKind`, the same kind whose units the card shows.
     let Some(chosen) = producers
         .iter()
         .filter(|(_, team, _)| **team == PLAYER_TEAM)
@@ -70,6 +83,41 @@ fn train(
     };
     let unit = stats.structure(*kind).produces[slot];
     enqueue(&mut producer, unit, *team, stats, treasury)
+}
+
+/// Removes the unit at `index` of a structure's queue, if the player owns
+/// the structure, and returns it to be refunded.
+fn cancel_queued(
+    producers: &mut SelectedProducers,
+    structure: Entity,
+    index: usize,
+) -> Option<UnitKind> {
+    let (_, team, mut producer) = producers.get_mut(structure).ok()?;
+    if *team != PLAYER_TEAM {
+        return None;
+    }
+    let unit = producer.queue.remove(index)?;
+    // The first unit was in training: the next starts afresh.
+    if index == 0 {
+        producer.restart();
+    }
+    Some(unit)
+}
+
+/// The selected structure with the longest queue loses its last unit,
+/// which is returned to be refunded.
+fn cancel_last(producers: &mut SelectedProducers) -> Option<UnitKind> {
+    let (_, _, mut producer) = producers
+        .iter_mut()
+        .filter(|(_, team, producer)| {
+            **team == PLAYER_TEAM && !producer.queue.is_empty()
+        })
+        .max_by_key(|(_, _, producer)| producer.queue.len())?;
+    let unit = producer.queue.pop_back();
+    if producer.queue.is_empty() {
+        producer.restart();
+    }
+    unit
 }
 
 /// Puts a unit in a structure's queue and pays for it, if the queue has
