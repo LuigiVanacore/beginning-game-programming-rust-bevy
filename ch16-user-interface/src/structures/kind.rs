@@ -43,6 +43,16 @@ impl StructureKind {
         FOOTPRINT_SIZE
     }
 
+    /// The name shown to the player.
+    pub fn name(self) -> &'static str {
+        match self {
+            StructureKind::CommandCenter => "Command center",
+            StructureKind::Barracks => "Barracks",
+            StructureKind::Factory => "Factory",
+            StructureKind::Generator => "Generator",
+        }
+    }
+
     /// The sprite that draws this structure.
     pub fn sprite(self) -> StructureSprite {
         match self {
