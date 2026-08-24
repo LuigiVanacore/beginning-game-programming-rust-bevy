@@ -1,6 +1,6 @@
 //! The economy running by itself: the blue workers harvest the nearest
 //! crystals and the blue structures train units. Watch the crystals and the
-//! supply in the window title.
+//! supply in the top bar, and the command center in the selection panel.
 //!
 //! cargo run --example economy
 
@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use dustfall::GamePlugins;
 use dustfall::economy::{Deposit, Harvester, Treasury};
 use dustfall::orders::Order;
+use dustfall::selection::Selected;
 use dustfall::stats::Stats;
 use dustfall::structures::{MatchStarted, Producer, StructureKind};
 use dustfall::units::{PLAYER_TEAM, Team, UnitKind};
@@ -43,11 +44,13 @@ fn main() {
         .run();
 }
 
-/// Every blue worker harvests the deposit closest to it.
+/// Every blue worker harvests the deposit closest to it, and the blue
+/// command center is selected, to show the command panel.
 fn send_workers(
     mut commands: Commands,
     workers: Query<(Entity, &Transform, &Team, &UnitKind)>,
     deposits: Query<(Entity, &Transform), With<Deposit>>,
+    structures: Query<(Entity, &Team, &StructureKind)>,
 ) {
     if deposits.is_empty() {
         return; // The deposits appear a frame after the stats.
@@ -64,6 +67,11 @@ fn send_workers(
         });
         if let Some((deposit, _)) = nearest {
             commands.entity(worker).insert(Order::Harvest(deposit));
+        }
+    }
+    for (structure, team, kind) in &structures {
+        if *team == PLAYER_TEAM && *kind == StructureKind::CommandCenter {
+            commands.entity(structure).insert(Selected);
         }
     }
     commands.insert_resource(Started);
