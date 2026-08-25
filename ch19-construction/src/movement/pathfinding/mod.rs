@@ -12,7 +12,7 @@ use std::collections::BinaryHeap;
 use bevy::prelude::*;
 
 use crate::map::{Grid, MovementLayer};
-pub use smoothing::smooth_path;
+pub use smoothing::{line_of_sight, smooth_path};
 
 const STRAIGHT_COST: u32 = 10;
 const DIAGONAL_COST: u32 = 14;
