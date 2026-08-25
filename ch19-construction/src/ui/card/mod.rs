@@ -2,13 +2,14 @@
 //! per slot of the [`CommandCard`] resource, with the key of each slot in its
 //! corner. What the slots hold depends on the selection ([`actions`]):
 //!
-//! | Selection  | Slots                              |
-//! |------------|------------------------------------|
-//! | Structures | units to train; Cancel (C)         |
-//! | Units      | Attack-move (A) if armed, Stop (S) |
+//! | Selection  | Main page                          | Build page            |
+//! |------------|------------------------------------|-----------------------|
+//! | Structures | units to train; Cancel (C)         |                       |
+//! | Workers    | Build (Q), Stop (S)                | structures; Back (C)  |
+//! | Army       | Attack-move (A), Stop (S)          |                       |
 //!
-//! A command that would be refused now (too few crystals) is greyed out; a
-//! [`tooltip`] above the card gives the details.
+//! A command that would be refused now (too few crystals, a missing
+//! structure) is greyed out; a [`tooltip`] above the card gives the details.
 //! The buttons don't run any game logic: a click sends the same
 //! [`PlayerCommand`] message as the slot's key.
 
