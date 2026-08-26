@@ -37,7 +37,11 @@ impl Plugin for MovementPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             Update,
-            (steering::follow_paths, separation::separate_units)
+            (
+                steering::replan_blocked_paths,
+                steering::follow_paths,
+                separation::separate_units,
+            )
                 .chain()
                 .in_set(MovementSystems)
                 .run_if(resource_exists::<Grid>),
@@ -122,7 +126,7 @@ pub fn approach_cell(
 }
 
 /// Brings a unit within `reach` of the edge of something at `target` with
-/// the given radius, like a worker going to a deposit. Returns
+/// the given radius, like a worker going to a deposit or a site. Returns
 /// true once it is there, and stops it; until then it walks to a free cell
 /// beside the target, on its own side.
 pub fn walk_within(
