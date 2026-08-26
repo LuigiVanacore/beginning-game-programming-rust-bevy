@@ -151,7 +151,7 @@ fn bar_button(marker: impl Component, text: impl Bundle) -> impl Bundle {
     )
 }
 
-/// Explains what the next click does in attack-move mode.
+/// Explains what the next click does in attack-move and placement modes.
 fn update_mode_text(
     mode: Res<CommandMode>,
     mut text: Single<&mut Text, With<ModeText>>,
@@ -162,6 +162,10 @@ fn update_mode_text(
             "Attack-move: left click a destination, right click cancels"
                 .to_string()
         }
+        CommandMode::Place(kind) => format!(
+            "Placing {}: left click to build, right click cancels",
+            kind.name()
+        ),
     };
     text.set_if_neq(Text::new(wanted));
 }
