@@ -1,9 +1,10 @@
 //! Structures: the bases each team starts with, and the production of new
 //! units.
 //!
-//! A structure covers 2 x 2 cells, which become impassable. With a structure
-//! selected, the command card trains the units it offers, and a right click
-//! sets the rally point where new units go.
+//! A structure covers 2 x 2 cells (a turret just one), which become
+//! impassable. New structures are built by workers: see `construction`. With
+//! a structure selected, the command card trains the units it offers, and a
+//! right click sets the rally point where new units go.
 
 mod bases;
 mod kind;
@@ -25,6 +26,8 @@ pub use kind::{Footprint, StructureKind};
 pub use placement::{
     find_site, search_outwards, site_is_free, spawn_structure,
 };
+pub use production::draw_bar_below;
+pub use training::{FinishedStructures, owns_finished};
 
 /// Structures are drawn above the props and below the units.
 pub const STRUCTURE_Z: f32 = 1.5;
@@ -47,6 +50,14 @@ impl Producer {
         self.progress = 0.0;
         self.started = false;
     }
+}
+
+/// A structure that workers are still building. It doesn't work (no
+/// production, no supply, no shooting) until the component is removed.
+#[derive(Component, Debug, Default)]
+pub struct UnderConstruction {
+    /// Seconds of work done, out of the structure's build time.
+    pub progress: f32,
 }
 
 /// Inserted once the starting bases exist, so they are spawned only once.
