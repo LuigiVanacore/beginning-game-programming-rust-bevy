@@ -12,8 +12,8 @@
 //! Commands that need no position on the map (stop, train a unit...) are
 //! [`PlayerCommand`] messages, sent by the keyboard and by the command card.
 //! The card is a 3×3 grid of slots, each with a fixed key (Q W E / A S D /
-//! Z X C): what a slot does depends on the selection, and is kept in the
-//! [`CommandCard`] resource, which the interface fills.
+//! Z X C): what a slot does depends on the selection and on the card's page,
+//! and is kept in the [`CommandCard`] resource, which the interface fills.
 //!
 //! The AI of chapter 21 will give the same orders, by inserting the same
 //! [`Order`] components: there is no separate rule set for the computer.
@@ -28,7 +28,7 @@ use bevy::prelude::*;
 use crate::camera::CameraSystems;
 use crate::map::Grid;
 
-pub use card::{CARD_KEYS, CARD_SLOTS, CardAction, CommandCard};
+pub use card::{CARD_KEYS, CARD_SLOTS, CardAction, CardPage, CommandCard};
 
 /// What a unit is doing, as far as its commander is concerned.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Default)]
@@ -44,6 +44,8 @@ pub enum Order {
     Attack(Entity),
     /// Carrying crystals from a deposit to a command center, over and over.
     Harvest(Entity),
+    /// Building a structure: walking to the site and working on it.
+    Build(Entity),
 }
 
 /// Whether the next left click selects units or gives an attack-move order.
@@ -53,6 +55,8 @@ pub enum CommandMode {
     Normal,
     /// The player pressed A: the next left click picks the destination.
     AttackMove,
+    /// The player chose a structure to build: the next left click places it.
+    Place(crate::structures::StructureKind),
 }
 
 /// The systems that turn input into orders. Selection runs after them, so a
@@ -68,6 +72,9 @@ pub enum PlayerCommand {
     /// Train the unit at this index of `produces`, in the selected
     /// structures.
     Train(usize),
+    /// Place the structure at this index of `builds`, with the selected
+    /// workers.
+    Build(usize),
     /// Remove the last unit from a queue, with a refund.
     CancelTraining,
     /// Remove one queued unit from one structure, with a refund: a click on
@@ -79,6 +86,10 @@ pub enum PlayerCommand {
     Stop,
     /// The next left click gives an attack-move order.
     AttackMove,
+    /// Show the page of the structures the selected workers can build.
+    OpenBuildPage,
+    /// Back to the main page of the card.
+    Back,
 }
 
 /// A short message for the player: why a command was refused, or that
@@ -100,6 +111,7 @@ impl Plugin for OrdersPlugin {
                 Update,
                 (
                     card::read_command_keys,
+                    card::turn_card_page,
                     clicks::choose_command_mode,
                     clicks::give_orders,
                     clicks::stop_units,
