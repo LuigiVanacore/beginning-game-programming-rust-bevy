@@ -56,6 +56,12 @@ pub struct UnitStats {
     pub speed: f32,
     pub layer: MovementLayer,
     pub weapon: Option<WeaponStats>,
+    /// A structure the team must own before it can train this unit.
+    #[serde(default)]
+    pub requires: Option<StructureKind>,
+    /// The structures this unit can build.
+    #[serde(default)]
+    pub builds: Vec<StructureKind>,
 }
 
 /// The numbers of one structure kind.
@@ -68,6 +74,10 @@ pub struct StructureStats {
     pub supply: u32,
     /// The units it trains, in the order of the production hotkeys.
     pub produces: Vec<UnitKind>,
+    /// Turrets have a gun. #[serde(default)] lets the data file leave
+    /// it out for every other structure.
+    #[serde(default)]
+    pub weapon: Option<WeaponStats>,
 }
 
 /// The rules of the economy.
