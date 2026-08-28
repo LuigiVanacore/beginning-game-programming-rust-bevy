@@ -8,6 +8,7 @@ use super::{Target, gap};
 use crate::map::{Grid, MovementLayer};
 use crate::movement::{Path, head_towards, walk_within};
 use crate::orders::Order;
+use crate::structures::UnderConstruction;
 use crate::units::{Body, Locomotion, Weapon};
 
 /// Units with a target out of range walk towards it; in range, they stop to
@@ -75,7 +76,10 @@ pub(super) fn fire_weapons(
     mut commands: Commands,
     time: Res<Time>,
     assets: Res<EffectAssets>,
-    mut fighters: Query<(&Transform, &mut Weapon, &Target, &mut Sprite)>,
+    mut fighters: Query<
+        (&Transform, &mut Weapon, &Target, &mut Sprite),
+        Without<UnderConstruction>,
+    >,
     bodies: Query<(&Transform, &Body)>,
 ) {
     for (transform, mut weapon, target, sprite) in &mut fighters {
