@@ -6,7 +6,8 @@ use bevy::prelude::*;
 use super::{NOTICE_DISTANCE, Target, gap};
 use crate::movement::Path;
 use crate::orders::Order;
-use crate::units::{Body, Team, Weapon};
+use crate::structures::UnderConstruction;
+use crate::units::{Body, Locomotion, Team, Weapon};
 
 /// A body that can be shot at: id, position, team, radius.
 type Candidate = (Entity, Vec2, Team, f32);
@@ -59,7 +60,7 @@ pub(super) fn finish_orders(
             Order::Move | Order::AttackMove { .. } => !moving && !fighting,
             Order::Attack(_) => !armed,
             // Harvesting ends when the harvest system runs out of deposits.
-            Order::Idle | Order::Harvest(_) => false,
+            Order::Idle | Order::Harvest(_) | Order::Build(_) => false,
         };
         if done {
             *order = Order::Idle;
@@ -70,14 +71,18 @@ pub(super) fn finish_orders(
 /// Gives every armed unit the target its order calls for, or none.
 pub(super) fn choose_targets(
     mut commands: Commands,
-    mut fighters: Query<(
-        Entity,
-        &Transform,
-        &Team,
-        &Weapon,
-        &mut Order,
-        Option<&Target>,
-    )>,
+    mut fighters: Query<
+        (
+            Entity,
+            &Transform,
+            &Team,
+            &Weapon,
+            &mut Order,
+            Option<&Target>,
+            Has<Locomotion>,
+        ),
+        Without<UnderConstruction>,
+    >,
     everyone: Query<(Entity, &Transform, &Team, &Body)>,
 ) {
     let bodies = Bodies::new(
@@ -88,10 +93,12 @@ pub(super) fn choose_targets(
             })
             .collect(),
     );
-    for (entity, transform, team, weapon, mut order, current) in &mut fighters {
+    for (entity, transform, team, weapon, mut order, current, mobile) in
+        &mut fighters
+    {
         let position = transform.translation.truncate();
         let target = match *order {
-            Order::Move | Order::Harvest(_) => None,
+            Order::Move | Order::Harvest(_) | Order::Build(_) => None,
             Order::Attack(enemy) => {
                 let alive = bodies.alive(enemy).map(|(entity, ..)| entity);
                 if alive.is_none() {
@@ -100,7 +107,9 @@ pub(super) fn choose_targets(
                 alive
             }
             Order::Idle | Order::AttackMove { .. } => {
-                let reach = weapon.stats.range + NOTICE_DISTANCE;
+                // Units walk up to enemies they notice; turrets can't.
+                let notice = if mobile { NOTICE_DISTANCE } else { 0.0 };
+                let reach = weapon.stats.range + notice;
                 let current = current.map(|target| target.0);
                 enemy_in_reach(&bodies, position, *team, reach, current)
             }
