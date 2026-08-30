@@ -1,5 +1,4 @@
-//! Dustfall, chapter 16: play through an interface, with a top bar, a
-//! command panel and a minimap.
+//! Dustfall, chapter 19: workers build new structures.
 
 use bevy::prelude::*;
 use dustfall::GamePlugins;
