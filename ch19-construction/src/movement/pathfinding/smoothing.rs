@@ -35,7 +35,7 @@ pub fn smooth_path(
 /// Whether the straight segment between the centers of two cells touches
 /// only passable cells. It visits every cell the segment passes through; where
 /// it crosses a corner exactly, it checks both cells beside the corner.
-fn line_of_sight(
+pub fn line_of_sight(
     grid: &Grid,
     from: UVec2,
     to: UVec2,
