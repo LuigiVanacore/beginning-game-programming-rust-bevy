@@ -1,6 +1,7 @@
 //! The command card's model: a 3×3 grid of slots, each with a fixed key
-//! (Q W E / A S D / Z X C). What a slot does depends on the selection; the
-//! interface fills the slots, and the keys and buttons read them.
+//! (Q W E / A S D / Z X C). What a slot does depends on the selection and on
+//! the card's page; the interface fills the slots, and the keys and buttons
+//! read them.
 
 use bevy::prelude::*;
 
@@ -22,6 +23,15 @@ pub const CARD_KEYS: [KeyCode; CARD_SLOTS] = [
 /// Number of slots of the command card: three rows of three.
 pub const CARD_SLOTS: usize = 9;
 
+/// Which set of commands the card shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CardPage {
+    #[default]
+    Main,
+    /// The structures the selected workers can build.
+    Build,
+}
+
 /// One slot of the command card.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CardAction {
@@ -32,7 +42,7 @@ pub struct CardAction {
     pub cost: Option<u32>,
     /// The text shown when the cursor rests on the button.
     pub tooltip: String,
-    /// False when the command would be refused now (not enough crystals):
+    /// False when the command would be refused now (crystals, requirements):
     /// the button is greyed out, but still sends the command, so that the
     /// player hears why.
     pub enabled: bool,
@@ -42,6 +52,7 @@ pub struct CardAction {
 /// interface from the selection, read by the keys and the buttons.
 #[derive(Resource, Default, PartialEq)]
 pub struct CommandCard {
+    pub page: CardPage,
     pub slots: [Option<CardAction>; CARD_SLOTS],
 }
 
@@ -67,5 +78,30 @@ pub(super) fn read_command_keys(
         {
             player_commands.write(action.command);
         }
+    }
+}
+
+/// Opens and closes the build page. Choosing a structure, or Escape, goes
+/// back to the main page.
+pub(super) fn turn_card_page(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut player_commands: MessageReader<PlayerCommand>,
+    mut card: ResMut<CommandCard>,
+) {
+    let mut page = card.page;
+    for command in player_commands.read() {
+        match command {
+            PlayerCommand::OpenBuildPage => page = CardPage::Build,
+            PlayerCommand::Back | PlayerCommand::Build(_) => {
+                page = CardPage::Main;
+            }
+            _ => {}
+        }
+    }
+    if keys.just_pressed(KeyCode::Escape) {
+        page = CardPage::Main;
+    }
+    if card.page != page {
+        card.page = page;
     }
 }
