@@ -4,7 +4,7 @@
 use bevy::prelude::*;
 
 use crate::stats::Stats;
-use crate::structures::{Producer, StructureKind};
+use crate::structures::{Producer, StructureKind, UnderConstruction};
 use crate::units::{SupplyCost, Team};
 
 /// The crystals of each team.
@@ -72,7 +72,7 @@ pub(super) fn update_supply(
     mut supply: ResMut<Supply>,
     stats: Res<Stats>,
     units: Query<(&Team, &SupplyCost)>,
-    structures: Query<(&Team, &StructureKind)>,
+    structures: Query<(&Team, &StructureKind), Without<UnderConstruction>>,
     producers: Query<(&Team, &Producer)>,
 ) {
     let mut used = [0; 2];
