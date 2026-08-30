@@ -11,7 +11,7 @@ use crate::map::{Grid, MovementLayer};
 use crate::movement::{Path, WORK_REACH, walk_within};
 use crate::orders::Order;
 use crate::stats::Stats;
-use crate::structures::StructureKind;
+use crate::structures::{StructureKind, UnderConstruction};
 use crate::units::{Body, Locomotion, Team};
 
 type Deposits<'w, 's> =
@@ -26,6 +26,7 @@ type DropOffs<'w, 's> = Query<
         &'static StructureKind,
         &'static Body,
     ),
+    Without<UnderConstruction>,
 >;
 
 type Workers<'w, 's> = Query<
@@ -196,7 +197,7 @@ fn nearest_deposit(deposits: &Deposits, position: Vec2) -> Option<Entity> {
         .map(|(entity, _)| entity)
 }
 
-/// The nearest command center of `team`, as (position, radius).
+/// The nearest finished command center of `team`, as (position, radius).
 fn nearest_drop_off(
     structures: &DropOffs,
     team: Team,
