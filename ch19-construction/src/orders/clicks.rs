@@ -28,9 +28,11 @@ pub(super) fn choose_command_mode(
     let attack_move = player_commands
         .read()
         .any(|command| *command == PlayerCommand::AttackMove);
-    if armed.is_empty() || keys.just_pressed(KeyCode::Escape) {
+    if keys.just_pressed(KeyCode::Escape)
+        || (*mode == CommandMode::AttackMove && armed.is_empty())
+    {
         *mode = CommandMode::Normal;
-    } else if attack_move {
+    } else if attack_move && !armed.is_empty() {
         *mode = CommandMode::AttackMove;
     }
 }
@@ -74,6 +76,8 @@ pub(super) fn give_orders(
         .collect();
 
     match *mode {
+        // The construction systems handle the clicks.
+        CommandMode::Place(_) => {}
         CommandMode::AttackMove => {
             if left {
                 orders.attack_move(&units, cursor);
