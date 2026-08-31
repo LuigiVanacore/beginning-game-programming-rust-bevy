@@ -6,7 +6,7 @@ use serde::Deserialize;
 use crate::TILE_SIZE;
 use crate::atlas::StructureSprite;
 
-/// Every structure covers this many cells.
+/// Most structures cover this many cells.
 pub(super) const FOOTPRINT_SIZE: UVec2 = UVec2::splat(2);
 
 /// The kinds of structures.
@@ -28,19 +28,27 @@ pub enum StructureKind {
     Barracks,
     Factory,
     Generator,
+    Turret,
+    Lab,
 }
 
 impl StructureKind {
-    pub const ALL: [StructureKind; 4] = [
+    /// Every structure kind.
+    pub const ALL: [StructureKind; 6] = [
         StructureKind::CommandCenter,
         StructureKind::Barracks,
         StructureKind::Factory,
         StructureKind::Generator,
+        StructureKind::Turret,
+        StructureKind::Lab,
     ];
 
     /// The cells it covers.
     pub fn size(self) -> UVec2 {
-        FOOTPRINT_SIZE
+        match self {
+            StructureKind::Turret => UVec2::ONE,
+            _ => FOOTPRINT_SIZE,
+        }
     }
 
     /// The name shown to the player.
@@ -50,6 +58,8 @@ impl StructureKind {
             StructureKind::Barracks => "Barracks",
             StructureKind::Factory => "Factory",
             StructureKind::Generator => "Generator",
+            StructureKind::Turret => "Turret",
+            StructureKind::Lab => "Lab",
         }
     }
 
@@ -60,6 +70,8 @@ impl StructureKind {
             StructureKind::Barracks => StructureSprite::Barracks,
             StructureKind::Factory => StructureSprite::Hangar,
             StructureKind::Generator => StructureSprite::Generator,
+            StructureKind::Turret => StructureSprite::Turret,
+            StructureKind::Lab => StructureSprite::Dome,
         }
     }
 }
