@@ -10,8 +10,9 @@ use crate::TILE_SIZE;
 use crate::atlas::SpriteAtlas;
 use crate::map::{Grid, MovementLayer};
 use crate::movement::approach_cell;
+use crate::orders::Order;
 use crate::stats::Stats;
-use crate::units::{Armor, ArmorClass, Body, Health, Team};
+use crate::units::{Armor, ArmorClass, Body, Health, Team, Weapon};
 
 /// Spawns a structure on `anchor` and marks its cells as blocked.
 pub fn spawn_structure(
@@ -48,6 +49,17 @@ pub fn spawn_structure(
     ));
     if !structure_stats.produces.is_empty() {
         structure.insert(Producer::default());
+    }
+    // A turret fights like a unit that can't move: with a weapon and an
+    // idle order, the combat systems treat it like any other fighter.
+    if let Some(weapon) = structure_stats.weapon {
+        structure.insert((
+            Weapon {
+                stats: weapon,
+                cooldown_left: 0.0,
+            },
+            Order::Idle,
+        ));
     }
     structure.id()
 }
