@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::{Producer, StructureKind};
+use super::{Producer, StructureKind, UnderConstruction};
 use crate::camera::WorldCursor;
 use crate::economy::Treasury;
 use crate::orders::{CommandMode, Notice, PlayerCommand};
@@ -11,12 +11,20 @@ use crate::selection::Selected;
 use crate::stats::Stats;
 use crate::units::{PLAYER_TEAM, Team, UnitKind};
 
-/// The structures the player has selected that can train.
+/// The finished structures the player has selected that can train.
 type SelectedProducers<'w, 's> = Query<
     'w,
     's,
     (&'static StructureKind, &'static Team, &'static mut Producer),
-    With<Selected>,
+    (With<Selected>, Without<UnderConstruction>),
+>;
+
+/// Every finished structure, to check the requirements of a unit.
+pub type FinishedStructures<'w, 's> = Query<
+    'w,
+    's,
+    (&'static Team, &'static StructureKind),
+    Without<UnderConstruction>,
 >;
 
 /// Trains or cancels units in the selected structures, on the player's
@@ -28,12 +36,14 @@ pub(super) fn queue_units(
     stats: Res<Stats>,
     mut treasury: ResMut<Treasury>,
     mut producers: SelectedProducers,
+    finished: FinishedStructures,
 ) {
     for command in player_commands.read() {
         let refund = match *command {
             PlayerCommand::Train(slot) => {
+                let owns = |kind| owns_finished(&finished, PLAYER_TEAM, kind);
                 if let Err(reason) =
-                    train(slot, &stats, &mut treasury, &mut producers)
+                    train(slot, &stats, &mut treasury, &mut producers, owns)
                 {
                     notices.write(Notice(reason.to_string()));
                 }
@@ -57,6 +67,7 @@ fn train(
     stats: &Stats,
     treasury: &mut Treasury,
     producers: &mut SelectedProducers,
+    owns: impl Fn(StructureKind) -> bool,
 ) -> Result<(), &'static str> {
     // A mixed selection trains in one kind of structure: the first in the
     // order of `StructureKind`, the same kind whose units the card shows.
@@ -82,7 +93,7 @@ fn train(
         return Ok(());
     };
     let unit = stats.structure(*kind).produces[slot];
-    enqueue(&mut producer, unit, *team, stats, treasury)
+    enqueue(&mut producer, unit, *team, stats, treasury, owns)
 }
 
 /// Removes the unit at `index` of a structure's queue, if the player owns
@@ -120,15 +131,21 @@ fn cancel_last(producers: &mut SelectedProducers) -> Option<UnitKind> {
     unit
 }
 
-/// Puts a unit in a structure's queue and pays for it, if the queue has
-/// room and the crystals suffice.
+/// Puts a unit in a structure's queue and pays for it, if the team owns
+/// the required structure, the queue has room and the crystals suffice.
 fn enqueue(
     producer: &mut Producer,
     unit: UnitKind,
     team: Team,
     stats: &Stats,
     treasury: &mut Treasury,
+    owns: impl Fn(StructureKind) -> bool,
 ) -> Result<(), &'static str> {
+    if let Some(required) = stats.unit(unit).requires
+        && !owns(required)
+    {
+        return Err("A required structure is missing");
+    }
     if producer.queue.len() >= stats.economy.max_queue {
         return Err("The queue is full");
     }
@@ -137,6 +154,18 @@ fn enqueue(
     }
     producer.queue.push_back(unit);
     Ok(())
+}
+
+/// Whether `team` owns a finished structure of `kind`: units like the
+/// hovertank require one.
+pub fn owns_finished(
+    structures: &FinishedStructures,
+    team: Team,
+    kind: StructureKind,
+) -> bool {
+    structures
+        .iter()
+        .any(|(owner, structure)| *owner == team && *structure == kind)
 }
 
 /// A right click with structures selected moves their rally point.
