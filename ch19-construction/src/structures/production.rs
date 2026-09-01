@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use super::placement::exit_cell;
-use super::{Footprint, Producer};
+use super::{Footprint, Producer, UnderConstruction};
 use crate::TILE_SIZE;
 use crate::atlas::SpriteAtlas;
 use crate::economy::Supply;
@@ -26,7 +26,10 @@ pub(super) fn advance_production(
     stats: Res<Stats>,
     atlas: Res<SpriteAtlas>,
     supply: Res<Supply>,
-    mut producers: Query<(&Footprint, &Team, &mut Producer)>,
+    mut producers: Query<
+        (&Footprint, &Team, &mut Producer),
+        Without<UnderConstruction>,
+    >,
 ) {
     let mut free_supply = FreeSupply::new(&supply);
     for (footprint, team, mut producer) in &mut producers {
@@ -159,7 +162,7 @@ fn draw_progress_bar(
 
 /// A thin bar below a structure, filled to `fraction` (0 to 1) with
 /// `color`. Returns the left end of the bar.
-fn draw_bar_below(
+pub fn draw_bar_below(
     gizmos: &mut Gizmos,
     footprint: Footprint,
     fraction: f32,
