@@ -7,7 +7,8 @@ use super::CardButton;
 use crate::TILE_SIZE;
 use crate::camera::BOTTOM_PANEL_HEIGHT;
 use crate::orders::CommandCard;
-use crate::stats::UnitStats;
+use crate::stats::{StructureStats, UnitStats};
+use crate::structures::StructureKind;
 use crate::ui::theme::{
     BORDER_COLOR, FONT_SIZE, GAP, PADDING, PANEL_COLOR, TEXT_COLOR, label,
 };
@@ -68,11 +69,12 @@ pub fn update_tooltip(
     }
 }
 
-/// "Trooper [Q]", its cost, supply and time, and its weapon.
+/// "Trooper [Q]", its cost, supply and time, its weapon, and what it needs.
 pub fn unit_tooltip(
     slot: usize,
     unit: UnitKind,
     unit_stats: &UnitStats,
+    missing: Option<StructureKind>,
 ) -> String {
     let mut tooltip = format!(
         "{} [{}]\n{} crystals, {} supply, {:.0} s",
@@ -84,6 +86,37 @@ pub fn unit_tooltip(
     );
     if let Some(weapon) = &unit_stats.weapon {
         tooltip += &format!("\n{}", weapon_line(weapon));
+    }
+    if let Some(required) = missing {
+        tooltip += &format!("\nNeeds a {}", required.name());
+    }
+    tooltip
+}
+
+/// "Barracks [W]", its cost, time and health, and what it provides.
+pub fn structure_tooltip(
+    slot: usize,
+    structure: StructureKind,
+    structure_stats: &StructureStats,
+) -> String {
+    let mut tooltip = format!(
+        "{} [{}]\n{} crystals, {:.0} s, {} health",
+        structure.name(),
+        CommandCard::key_name(slot),
+        structure_stats.cost,
+        structure_stats.build_time,
+        structure_stats.health
+    );
+    if structure_stats.supply > 0 {
+        tooltip += &format!("\nProvides {} supply", structure_stats.supply);
+    }
+    if !structure_stats.produces.is_empty() {
+        let names: Vec<&str> = structure_stats
+            .produces
+            .iter()
+            .map(|unit| unit.name())
+            .collect();
+        tooltip += &format!("\nTrains {}", names.join(", "));
     }
     tooltip
 }
