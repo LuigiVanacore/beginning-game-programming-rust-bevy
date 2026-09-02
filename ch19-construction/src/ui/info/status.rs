@@ -4,12 +4,14 @@
 use crate::economy::{HarvestStep, Harvester};
 use crate::orders::Order;
 use crate::stats::Stats;
-use crate::structures::Producer;
+use crate::structures::{Producer, StructureKind, UnderConstruction};
 use crate::ui::card::weapon_line;
 use crate::units::Weapon;
 
 /// The components the status lines are made from.
 pub type StatusSource<'a> = (
+    Option<&'a StructureKind>,
+    Option<&'a UnderConstruction>,
     Option<&'a Producer>,
     Option<&'a Order>,
     Option<&'a Harvester>,
@@ -18,10 +20,12 @@ pub type StatusSource<'a> = (
 
 /// The lines of text, and whether the entity waits for supply.
 pub fn status_lines(source: StatusSource, stats: &Stats) -> (String, bool) {
-    let (producer, order, harvester, weapon) = source;
+    let (structure, construction, producer, order, harvester, weapon) = source;
     let mut lines = Vec::new();
     let mut waiting = false;
-    if let Some(producer) = producer {
+    if let (Some(construction), Some(kind)) = (construction, structure) {
+        lines.push(construction_line(construction, *kind, stats));
+    } else if let Some(producer) = producer {
         let (line, blocked) = production_line(producer, stats);
         waiting = blocked;
         lines.push(line);
@@ -32,6 +36,16 @@ pub fn status_lines(source: StatusSource, stats: &Stats) -> (String, bool) {
         lines.push(weapon_line(&weapon.stats));
     }
     (lines.join("\n"), waiting)
+}
+
+/// "Under construction: 40%".
+fn construction_line(
+    construction: &UnderConstruction,
+    kind: StructureKind,
+    stats: &Stats,
+) -> String {
+    let percent = construction.progress / stats.structure(kind).build_time;
+    format!("Under construction: {:.0}%", (percent * 100.0).min(100.0))
 }
 
 /// "Training: Worker 45% (then 2 more)", or why nothing is happening. The
@@ -59,6 +73,7 @@ fn order_line(order: &Order, harvester: Option<&Harvester>) -> String {
         (Order::Move, _) => "Moving".to_string(),
         (Order::AttackMove { .. }, _) => "Attack-moving".to_string(),
         (Order::Attack(_), _) => "Attacking".to_string(),
+        (Order::Build(_), _) => "Building".to_string(),
         (Order::Harvest(_), Some(harvester)) => {
             let doing = match harvester.step {
                 HarvestStep::ToDeposit => "going to the crystals",
