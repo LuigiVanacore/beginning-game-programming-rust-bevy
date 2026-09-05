@@ -8,6 +8,8 @@
             health: 40, armor: Infantry, radius: 16.0,
             speed: 90.0, layer: Ground,
             weapon: None,
+            // What a worker can build, in the order of the card's buttons.
+            builds: [Generator, Barracks, Factory, Turret, Lab, CommandCenter],
         ),
         Trooper: (
             cost: 75, supply: 1, build_time: 14.0,
@@ -48,6 +50,7 @@
             weapon: Some((
                 range: 180.0, damage: 12.0, cooldown: 1.0, kind: Plasma,
             )),
+            requires: Some(Lab),
         ),
     },
     structures: {
@@ -65,6 +68,17 @@
         ),
         Generator: (
             cost: 100, build_time: 25.0, health: 400, supply: 10, produces: [],
+        ),
+        Turret: (
+            cost: 125, build_time: 20.0, health: 400, supply: 0, produces: [],
+            weapon: Some((
+                range: 240.0, damage: 10.0, cooldown: 0.9, kind: Bullet,
+            )),
+        ),
+        // Researches hover technology: the factory needs a lab to build
+        // hovertanks.
+        Lab: (
+            cost: 150, build_time: 30.0, health: 600, supply: 0, produces: [],
         ),
     },
     economy: (
