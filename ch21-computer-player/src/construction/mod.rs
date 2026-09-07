@@ -112,7 +112,7 @@ fn anchor_under_cursor(cursor: Vec2, size: UVec2) -> UVec2 {
 }
 
 /// A site is valid on free ground with no unit standing on it.
-fn can_place(
+pub fn can_place(
     grid: &Grid,
     anchor: UVec2,
     size: UVec2,
