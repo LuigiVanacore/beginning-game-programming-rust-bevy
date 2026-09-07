@@ -15,8 +15,8 @@
 //! Z X C): what a slot does depends on the selection and on the card's page,
 //! and is kept in the [`CommandCard`] resource, which the interface fills.
 //!
-//! The AI of chapter 21 will give the same orders, by inserting the same
-//! [`Order`] components: there is no separate rule set for the computer.
+//! The AI gives the same orders, by inserting the same [`Order`]
+//! components: there is no separate rule set for the computer.
 
 mod card;
 mod clicks;
@@ -29,6 +29,7 @@ use crate::camera::CameraSystems;
 use crate::map::Grid;
 
 pub use card::{CARD_KEYS, CARD_SLOTS, CardAction, CardPage, CommandCard};
+pub use group::send_group;
 
 /// What a unit is doing, as far as its commander is concerned.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Default)]
