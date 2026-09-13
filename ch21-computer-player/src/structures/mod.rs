@@ -27,7 +27,7 @@ pub use placement::{
     find_site, search_outwards, site_is_free, spawn_structure,
 };
 pub use production::draw_bar_below;
-pub use training::{FinishedStructures, owns_finished};
+pub use training::{FinishedStructures, enqueue, owns_finished};
 
 /// Structures are drawn above the props and below the units.
 pub const STRUCTURE_Z: f32 = 1.5;
