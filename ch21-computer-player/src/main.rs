@@ -1,4 +1,4 @@
-//! Dustfall, chapter 19: workers build new structures.
+//! Dustfall, chapter 21: play against the computer.
 
 use bevy::prelude::*;
 use dustfall::GamePlugins;
