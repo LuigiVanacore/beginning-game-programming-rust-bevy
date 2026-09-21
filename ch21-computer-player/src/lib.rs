@@ -4,6 +4,7 @@
 //! (`src/main.rs`) and the small programs in `examples/` can share the same
 //! plugins and types.
 
+pub mod ai;
 pub mod atlas;
 pub mod camera;
 pub mod combat;
@@ -39,6 +40,7 @@ impl PluginGroup for GamePlugins {
             .add(movement::MovementPlugin)
             .add(combat::CombatPlugin)
             .add(ui::UiPlugin)
+            .add(ai::AiPlugin)
     }
 }
 
