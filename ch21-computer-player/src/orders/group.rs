@@ -8,7 +8,7 @@ use crate::movement::{Path, group_destinations, plan_route};
 
 /// Sends `units` (id, position, layer) towards `target`, spread around it,
 /// and gives each one `order`.
-pub(super) fn send_group(
+pub fn send_group(
     commands: &mut Commands,
     grid: &Grid,
     units: &[(Entity, Vec2, MovementLayer)],
@@ -26,11 +26,12 @@ pub(super) fn send_group(
             Order::AttackMove { .. } => Order::AttackMove { destination },
             other => other,
         };
+        // `try_` variants: a unit may die on the same frame it gets an order.
         let mut entity = commands.entity(unit);
-        entity.insert(order);
+        entity.try_insert(order);
         match plan_route(grid, *position, destination, *layer) {
-            Some(path) => entity.insert(path),
-            None => entity.remove::<Path>(),
+            Some(path) => entity.try_insert(path),
+            None => entity.try_remove::<Path>(),
         };
     }
 }
