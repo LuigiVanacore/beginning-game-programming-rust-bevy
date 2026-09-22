@@ -131,9 +131,9 @@ fn cancel_last(producers: &mut SelectedProducers) -> Option<UnitKind> {
     unit
 }
 
-/// Puts a unit in a structure's queue and pays for it, if the team owns
-/// the required structure, the queue has room and the crystals suffice.
-fn enqueue(
+/// Puts a unit in a structure's queue, paying for it: the one rule for
+/// training, used by the player's commands and by the AI alike.
+pub fn enqueue(
     producer: &mut Producer,
     unit: UnitKind,
     team: Team,
