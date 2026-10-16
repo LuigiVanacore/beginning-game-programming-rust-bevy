@@ -25,6 +25,7 @@ use super::theme::{
     BUTTON_COLOR, CRYSTAL_COLOR, DIM_TEXT_COLOR, GAP, SMALL_FONT_SIZE,
     TEXT_COLOR, button_color, label,
 };
+use crate::game_state::GameState;
 use crate::orders::{CARD_SLOTS, CardAction, CommandCard, PlayerCommand};
 
 pub use tooltip::{tooltip, weapon_line};
@@ -36,7 +37,8 @@ pub fn plugin(app: &mut App) {
         (
             (actions::fill_command_card, update_card_buttons).chain(),
             tooltip::update_tooltip,
-        ),
+        )
+            .run_if(in_state(GameState::Match)),
     )
     .add_systems(Update, color_card_buttons)
     .add_observer(activate_card_button);
