@@ -1,7 +1,7 @@
 //! The top bar, in three zones of which the two at the sides have the same
 //! width, so the middle one is centered on the window:
 //!
-//! - left: the match clock;
+//! - left: the menu button and the match clock;
 //! - middle: crystals and their income, supply, workers;
 //! - right: what the next click does, when it is not a plain selection.
 //!
@@ -22,12 +22,16 @@ use super::theme::{
     label,
 };
 use crate::camera::{BlocksWorldInput, TOP_BAR_HEIGHT};
+use crate::game_state::{GameState, MatchState};
 use crate::orders::CommandMode;
 
 /// The top bar's systems and button observers.
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, readouts::reset_top_bar)
-        .add_systems(Update, readouts::tick_clock)
+    app.add_systems(OnEnter(GameState::Match), readouts::reset_top_bar)
+        .add_systems(
+            Update,
+            readouts::tick_clock.run_if(in_state(MatchState::Running)),
+        )
         .add_systems(
             Update,
             (
@@ -36,9 +40,11 @@ pub fn plugin(app: &mut App) {
                 readouts::update_supply,
                 readouts::update_workers,
                 update_mode_text,
-            ),
+            )
+                .run_if(in_state(GameState::Match)),
         )
         .add_systems(Update, color_top_bar_buttons)
+        .add_observer(buttons::press_pause_button)
         .add_observer(buttons::press_workers_button);
 }
 
@@ -70,6 +76,10 @@ pub struct WorkersText;
 #[derive(Component)]
 pub struct ModeText;
 
+/// The button that pauses the match and opens the pause screen.
+#[derive(Component)]
+pub struct PauseButton;
+
 /// A button of the top bar, for the hover colors.
 #[derive(Component)]
 pub struct TopBarButton;
@@ -95,7 +105,10 @@ pub fn top_bar() -> impl Bundle {
 fn left_zone() -> impl Bundle {
     (
         zone(JustifyContent::FlexStart, 1.0),
-        children![(label("00:00", FONT_SIZE, TEXT_COLOR), ClockText),],
+        children![
+            bar_button(PauseButton, label("Menu (P)", FONT_SIZE, TEXT_COLOR)),
+            (label("00:00", FONT_SIZE, TEXT_COLOR), ClockText),
+        ],
     )
 }
 
