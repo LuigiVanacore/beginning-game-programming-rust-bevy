@@ -18,6 +18,7 @@ mod harvest;
 use bevy::prelude::*;
 
 use crate::TILE_SIZE;
+use crate::game_state::GameState;
 use crate::map::{Grid, MapProp, Prop};
 use crate::movement::MovementSystems;
 use crate::orders::OrderSystems;
@@ -66,6 +67,13 @@ pub struct EconomyPlugin;
 impl Plugin for EconomyPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Supply>()
+            .add_systems(
+                OnExit(GameState::Match),
+                |mut commands: Commands, mut supply: ResMut<Supply>| {
+                    commands.remove_resource::<Treasury>();
+                    *supply = Supply::default();
+                },
+            )
             .add_observer(free_deposit_cell)
             .add_systems(
                 Update,
