@@ -20,6 +20,7 @@ mod production;
 
 use bevy::prelude::*;
 
+use crate::game_state::{GameState, InMatch};
 use crate::movement::MovementSystems;
 use crate::orders::OrderSystems;
 use crate::structures::{
@@ -102,6 +103,7 @@ impl Default for AiTeams {
 
 /// A computer player, as an entity: its memory between two decisions.
 #[derive(Component, Debug)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub struct AiPlayer {
     pub team: Team,
     pub settings: AiSettings,
