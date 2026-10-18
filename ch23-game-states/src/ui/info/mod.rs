@@ -18,6 +18,7 @@ use bevy::ui::Pressed;
 
 use super::theme::{BUTTON_COLOR, button_color};
 use crate::atlas::SpriteAtlas;
+use crate::game_state::GameState;
 use crate::selection::Selected;
 use crate::structures::StructureKind;
 use crate::units::{Team, UnitKind};
@@ -36,7 +37,8 @@ pub fn plugin(app: &mut App) {
                 group::update_group_view,
             ),
         )
-            .chain(),
+            .chain()
+            .run_if(in_state(GameState::Match)),
     )
     .add_systems(Update, color_info_buttons)
     .add_observer(queue::press_queue_slot)
