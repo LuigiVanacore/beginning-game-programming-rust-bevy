@@ -20,6 +20,7 @@ use crate::camera::{
     center_view_on,
 };
 use crate::economy::Deposit;
+use crate::game_state::GameState;
 use crate::map::{Grid, MapProp};
 use crate::structures::Footprint;
 use crate::units::{Locomotion, Team};
@@ -35,10 +36,21 @@ const REDRAW_SECONDS: f32 = 0.2;
 
 /// The minimap's image, drawing and clicks.
 pub fn plugin(app: &mut App) {
-    app.add_systems(Update, (create_minimap_image, draw_minimap))
-        // A click on the minimap moves the camera before it is clamped to the
-        // map.
-        .add_systems(Update, click_minimap.before(CameraSystems));
+    app.add_systems(OnExit(GameState::Match), |mut commands: Commands| {
+        commands.remove_resource::<MinimapImage>();
+    })
+    .add_systems(
+        Update,
+        (create_minimap_image, draw_minimap).run_if(in_state(GameState::Match)),
+    )
+    // A click on the minimap moves the camera before it is clamped to the
+    // map.
+    .add_systems(
+        Update,
+        click_minimap
+            .before(CameraSystems)
+            .run_if(in_state(GameState::Match)),
+    );
 }
 
 /// The node that shows the minimap.
