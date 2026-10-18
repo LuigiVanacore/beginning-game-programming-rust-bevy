@@ -12,6 +12,7 @@ mod math;
 use bevy::prelude::*;
 use bevy::ui::RelativeCursorPosition;
 
+use crate::game_state::GameState;
 use crate::map::{Grid, MapData};
 use math::cursor_to_world;
 
@@ -66,7 +67,9 @@ impl Plugin for CameraPlugin {
                         controls::keep_inside_map,
                     )
                         .chain()
-                        .run_if(resource_exists::<Grid>),
+                        .run_if(resource_exists::<Grid>)
+                        // Behind the main menu, the map stays still.
+                        .run_if(in_state(GameState::Match)),
                     track_cursor,
                 )
                     .chain()
