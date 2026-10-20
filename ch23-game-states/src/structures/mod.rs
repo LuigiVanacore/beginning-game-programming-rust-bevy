@@ -16,6 +16,7 @@ use std::collections::VecDeque;
 
 use bevy::prelude::*;
 
+use crate::game_state::GameState;
 use crate::map::Grid;
 use crate::movement::MovementSystems;
 use crate::orders::OrderSystems;
@@ -70,12 +71,16 @@ pub struct StructuresPlugin;
 impl Plugin for StructuresPlugin {
     fn build(&self, app: &mut App) {
         app.add_observer(placement::free_footprint)
+            .add_systems(OnExit(GameState::Match), |mut commands: Commands| {
+                commands.remove_resource::<MatchStarted>();
+            })
             .add_systems(
                 Update,
                 bases::spawn_bases
                     .run_if(resource_exists::<Grid>)
                     .run_if(resource_exists::<Stats>)
-                    .run_if(not(resource_exists::<MatchStarted>)),
+                    .run_if(not(resource_exists::<MatchStarted>))
+                    .run_if(in_state(GameState::Match)),
             )
             .add_systems(
                 Update,
