@@ -10,6 +10,7 @@ use serde::Deserialize;
 use crate::TILE_SIZE;
 use crate::atlas::{SpriteAtlas, UnitSprite};
 use crate::economy::Harvester;
+use crate::game_state::{GameState, InMatch};
 use crate::orders::Order;
 use crate::stats::Stats;
 pub use combat_stats::{
@@ -23,7 +24,12 @@ const UNIT_Z: f32 = 2.0;
 
 /// What a unit is. Its stats come from the data file.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
-#[require(Transform, Visibility, Order)]
+#[require(
+    Transform,
+    Visibility,
+    Order,
+    InMatch = DespawnOnExit(GameState::Match)
+)]
 pub enum UnitKind {
     Worker,
     Trooper,
