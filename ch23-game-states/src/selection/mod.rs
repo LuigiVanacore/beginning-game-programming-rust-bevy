@@ -13,6 +13,7 @@ mod rings;
 use bevy::prelude::*;
 
 use crate::camera::CameraSystems;
+use crate::game_state::{GameState, MatchState};
 use crate::orders::OrderSystems;
 
 const SELECTION_COLOR: Color = Color::srgb(0.3, 1.0, 0.4);
@@ -39,7 +40,16 @@ impl Plugin for SelectionPlugin {
                     mouse::draw_selection_box,
                 )
                     .after(CameraSystems)
-                    .after(OrderSystems),
+                    .after(OrderSystems)
+                    .run_if(in_state(MatchState::Running)),
+            )
+            .add_systems(
+                OnExit(GameState::Match),
+                |mut groups: ResMut<groups::ControlGroups>,
+                 mut drag: ResMut<mouse::Drag>| {
+                    *groups = groups::ControlGroups::default();
+                    drag.start = None;
+                },
             );
     }
 }
