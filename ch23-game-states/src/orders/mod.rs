@@ -26,6 +26,7 @@ mod markers;
 use bevy::prelude::*;
 
 use crate::camera::CameraSystems;
+use crate::game_state::{GameState, MatchState};
 use crate::map::Grid;
 
 pub use card::{CARD_KEYS, CARD_SLOTS, CardAction, CardPage, CommandCard};
@@ -107,7 +108,21 @@ impl Plugin for OrdersPlugin {
             .init_resource::<CommandCard>()
             .add_message::<PlayerCommand>()
             .add_message::<Notice>()
-            .configure_sets(Update, OrderSystems.after(CameraSystems))
+            // Orders only while the match runs: not in the menu, not paused.
+            .configure_sets(
+                Update,
+                OrderSystems
+                    .after(CameraSystems)
+                    .run_if(in_state(MatchState::Running)),
+            )
+            .add_systems(
+                OnExit(GameState::Match),
+                |mut mode: ResMut<CommandMode>,
+                 mut card: ResMut<CommandCard>| {
+                    *mode = CommandMode::Normal;
+                    *card = CommandCard::default();
+                },
+            )
             .add_systems(
                 Update,
                 (
