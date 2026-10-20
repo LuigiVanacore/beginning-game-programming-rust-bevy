@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! ┌──────────────────────────────────────────────────────────────────┐
-//! │ 04:12         │ Crystals 350 +120/min  Supply 18/30  [Workers] │ mode │
+//! │ [Menu] 04:12  │ Crystals 350 +120/min  Supply 18/30  [Workers] │ mode │
 //! ├──────────────────────────────────────────────────────────────────┤
 //! │                                                                  │
 //! │                            the world                             │
@@ -21,11 +21,13 @@
 //! - [`info`]: the selection, in the middle.
 //! - [`card`]: the command card, the bottom right square, and its tooltip.
 //! - [`notices`]: short messages above the panel.
+//! - [`menu`]: the screens around a match.
 //! - [`theme`]: the colors and sizes they share.
 
 mod card;
 mod hud;
 mod info;
+mod menu;
 mod minimap;
 mod notices;
 mod theme;
@@ -34,6 +36,7 @@ use bevy::prelude::*;
 
 use crate::atlas::SpriteAtlas;
 use crate::camera::{BOTTOM_PANEL_HEIGHT, BlocksWorldInput};
+use crate::game_state::GameState;
 use theme::{
     BLOCK_HEIGHT, BLOCK_WIDTH, BORDER_COLOR, GAP, PADDING, PANEL_COLOR, inset,
 };
@@ -45,13 +48,15 @@ impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
         // Each part of the interface registers its own systems.
         app.add_plugins((
+            menu::plugin,
             hud::plugin,
             minimap::plugin,
             info::plugin,
             card::plugin,
             notices::plugin,
         ))
-        .add_systems(Startup, spawn_interface);
+        // The in-game interface exists only during a match.
+        .add_systems(OnEnter(GameState::Match), spawn_interface);
     }
 }
 
@@ -66,6 +71,7 @@ fn spawn_interface(mut commands: Commands, atlas: Res<SpriteAtlas>) {
             justify_content: JustifyContent::SpaceBetween,
             ..default()
         },
+        DespawnOnExit(GameState::Match),
         children![
             hud::top_bar(),
             notices::notice_line(),
