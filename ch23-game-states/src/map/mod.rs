@@ -11,6 +11,7 @@ use bevy::prelude::*;
 
 use crate::TILE_SIZE;
 use crate::atlas::SpriteAtlas;
+use crate::game_state::{GameState, InMatch};
 pub use format::{MapData, MapError, Prop, Terrain};
 pub use grid::{Grid, MovementLayer};
 use sprites::{prop_sprite, terrain_sprite};
@@ -33,26 +34,30 @@ impl Plugin for MapPlugin {
         // first run: stop with the parser's message.
         let map = MapData::parse(MAP_TEXT)
             .unwrap_or_else(|error| panic!("invalid map: {error}"));
-        app.insert_resource(map).add_systems(
-            Update,
-            spawn_map.run_if(not(resource_exists::<Grid>)),
-        );
+        app.insert_resource(map)
+            .add_systems(Update, spawn_map.run_if(not(resource_exists::<Grid>)))
+            // The map is rebuilt for every match: crystals grow back.
+            .add_systems(OnExit(GameState::Match), |mut commands: Commands| {
+                commands.remove_resource::<Grid>();
+            });
     }
 }
 
 /// Marks the entities that draw the terrain of a cell.
 #[derive(Component)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub struct MapTile;
 
 /// A rock, plant or crystal deposit standing on a cell.
 #[derive(Component, Debug)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub struct MapProp {
     pub kind: Prop,
     pub cell: UVec2,
 }
 
 /// Draws the map and inserts the [`Grid`]. Its run condition runs it
-/// while there is no `Grid`: only on the first frame.
+/// whenever there is no `Grid`: on the first frame, and after each match.
 fn spawn_map(
     mut commands: Commands,
     map: Res<MapData>,
