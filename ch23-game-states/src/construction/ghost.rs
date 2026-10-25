@@ -7,6 +7,7 @@ use super::{Bodies, anchor_under_cursor, bodies, can_place};
 use crate::TILE_SIZE;
 use crate::atlas::SpriteAtlas;
 use crate::camera::WorldCursor;
+use crate::game_state::{GameState, InMatch};
 use crate::map::Grid;
 use crate::orders::CommandMode;
 use crate::structures::{Footprint, STRUCTURE_Z, StructureKind};
@@ -16,6 +17,7 @@ const INVALID_COLOR: Color = Color::srgba(1.0, 0.3, 0.3, 0.6);
 
 /// The translucent structure that follows the cursor in placement mode.
 #[derive(Component)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub struct PlacementGhost;
 
 /// Shows the ghost while placing, green or red, and removes it after.
