@@ -1,4 +1,5 @@
-//! Dustfall, chapter 21: play against the computer.
+//! Dustfall, chapter 23: a main menu, a pause screen, and matches that
+//! end in victory or defeat.
 
 use bevy::prelude::*;
 use dustfall::GamePlugins;
