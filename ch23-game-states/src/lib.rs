@@ -10,6 +10,7 @@ pub mod camera;
 pub mod combat;
 pub mod construction;
 pub mod economy;
+pub mod game_state;
 pub mod map;
 pub mod movement;
 pub mod orders;
@@ -28,6 +29,7 @@ pub struct GamePlugins;
 impl PluginGroup for GamePlugins {
     fn build(self) -> bevy::app::PluginGroupBuilder {
         bevy::app::PluginGroupBuilder::start::<Self>()
+            .add(game_state::GameStatePlugin)
             .add(atlas::AtlasPlugin)
             .add(map::MapPlugin)
             .add(stats::StatsPlugin)
