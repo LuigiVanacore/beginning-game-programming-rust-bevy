@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use super::Hit;
+use crate::game_state::{GameState, InMatch};
 use crate::units::{WeaponKind, WeaponStats};
 
 /// Projectiles fly above the units, explosions above everything else.
@@ -16,6 +17,7 @@ const EXPLOSION_COLOR: Color = Color::srgb(1.0, 0.75, 0.3);
 /// A shot in flight. It follows its target, so it always hits; if the
 /// target dies first, the shot lands where the target was.
 #[derive(Component)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub struct Projectile {
     target: Entity,
     aim: Vec2,
@@ -25,6 +27,7 @@ pub struct Projectile {
 
 /// A flash that grows and fades out.
 #[derive(Component)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub struct Explosion {
     timer: Timer,
     radius: f32,
