@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 use crate::TILE_SIZE;
 use crate::atlas::StructureSprite;
+use crate::game_state::{GameState, InMatch};
 
 /// Most structures cover this many cells.
 pub(super) const FOOTPRINT_SIZE: UVec2 = UVec2::splat(2);
@@ -22,7 +23,7 @@ pub(super) const FOOTPRINT_SIZE: UVec2 = UVec2::splat(2);
     Hash,
     Deserialize,
 )]
-#[require(Transform, Visibility)]
+#[require(Transform, Visibility, InMatch = DespawnOnExit(GameState::Match))]
 pub enum StructureKind {
     CommandCenter,
     Barracks,
