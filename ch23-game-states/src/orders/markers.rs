@@ -5,6 +5,7 @@ use bevy::prelude::*;
 
 use super::CommandMode;
 use crate::camera::WorldCursor;
+use crate::game_state::{GameState, InMatch};
 
 /// How long the marker of an order stays on screen, in seconds.
 const MARKER_SECONDS: f32 = 0.4;
@@ -14,6 +15,7 @@ pub(super) const ATTACK_COLOR: Color = Color::srgb(1.0, 0.3, 0.2);
 
 /// A small circle showing where the player sent their units.
 #[derive(Component)]
+#[require(InMatch = DespawnOnExit(GameState::Match))]
 pub(super) struct OrderMarker {
     timer: Timer,
     color: Color,
