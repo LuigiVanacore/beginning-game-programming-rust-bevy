@@ -14,7 +14,7 @@ use crate::units::{PLAYER_TEAM, Team, UnitKind};
 /// The income shown is what came in over this many seconds, per minute.
 const INCOME_WINDOW: f32 = 60.0;
 
-/// Seconds of play since the match started.
+/// Seconds of play since the match started: it stops during a pause.
 #[derive(Resource, Default)]
 pub struct MatchClock(pub f32);
 
