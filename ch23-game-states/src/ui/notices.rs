@@ -9,6 +9,7 @@ use super::theme::{FONT_SIZE, GAP, PANEL_COLOR, WARNING_COLOR, label};
 use crate::camera::BOTTOM_PANEL_HEIGHT;
 use crate::combat::Hit;
 use crate::economy::Supply;
+use crate::game_state::GameState;
 use crate::orders::Notice;
 use crate::stats::Stats;
 use crate::structures::{Producer, StructureKind};
@@ -60,7 +61,9 @@ pub fn notice_line() -> impl Bundle {
 pub fn plugin(app: &mut App) {
     app.add_systems(
         Update,
-        ((warn_of_attacks, warn_of_supply_block), show_notices).chain(),
+        ((warn_of_attacks, warn_of_supply_block), show_notices)
+            .chain()
+            .run_if(in_state(GameState::Match)),
     );
 }
 
