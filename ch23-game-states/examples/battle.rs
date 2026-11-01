@@ -6,6 +6,7 @@
 use bevy::prelude::*;
 use dustfall::atlas::SpriteAtlas;
 use dustfall::camera::{CameraSystems, RtsCamera};
+use dustfall::game_state::AutoStart;
 use dustfall::map::{Grid, MovementLayer};
 use dustfall::movement::plan_route;
 use dustfall::orders::Order;
@@ -40,6 +41,8 @@ fn main() {
             ..default()
         }))
         .add_plugins(GamePlugins)
+        // Straight into a match, no menu.
+        .insert_resource(AutoStart(true))
         .add_systems(
             Update,
             start_battle
