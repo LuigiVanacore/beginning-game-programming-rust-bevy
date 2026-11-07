@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use dustfall::GamePlugins;
 use dustfall::ai::{AiPlayer, AiTeams};
 use dustfall::economy::{Harvester, Treasury};
+use dustfall::game_state::AutoStart;
 use dustfall::structures::{MatchStarted, StructureKind};
 use dustfall::units::{Team, UnitKind, Weapon};
 
@@ -26,6 +27,8 @@ fn main() {
             ..default()
         }))
         .add_plugins(GamePlugins)
+        // Straight into a match, no menu.
+        .insert_resource(AutoStart(true))
         .insert_resource(AiTeams(vec![Team::Blue, Team::Red]))
         .add_systems(Startup, speed_up)
         .add_systems(Update, report.run_if(resource_exists::<MatchStarted>))
