@@ -9,6 +9,7 @@ use dustfall::GamePlugins;
 use dustfall::atlas::SpriteAtlas;
 use dustfall::construction::start_construction;
 use dustfall::economy::{Deposit, Harvester, Treasury};
+use dustfall::game_state::AutoStart;
 use dustfall::map::Grid;
 use dustfall::orders::Order;
 use dustfall::selection::Selected;
@@ -37,6 +38,8 @@ fn main() {
             ..default()
         }))
         .add_plugins(GamePlugins)
+        // Straight into a match, no menu.
+        .insert_resource(AutoStart(true))
         .add_systems(
             Update,
             (
