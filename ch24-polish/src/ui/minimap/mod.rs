@@ -20,11 +20,12 @@ use crate::camera::{
     center_view_on,
 };
 use crate::economy::Deposit;
+use crate::fog::Fog;
 use crate::game_state::GameState;
 use crate::map::{Grid, MapProp};
 use crate::structures::Footprint;
 use crate::units::{Locomotion, Team};
-use canvas::Canvas;
+use canvas::{Canvas, Knowledge};
 
 /// Pixels per map cell.
 const CELL_PIXELS: u32 = 3;
@@ -119,6 +120,7 @@ fn draw_minimap(
     units: Query<(&Transform, &Team), With<Locomotion>>,
     structures: Query<(&Footprint, &Team)>,
     deposits: Query<&MapProp, With<Deposit>>,
+    fog: Option<Res<Fog>>,
 ) {
     let (Some(minimap), Some(grid)) = (minimap, grid) else {
         return;
@@ -140,13 +142,17 @@ fn draw_minimap(
         pixels,
         size: grid.size() * CELL_PIXELS,
     };
-    canvas.terrain(&grid);
-    canvas.deposits(&grid, deposits.iter().map(|prop| prop.cell));
-    canvas.structures(structures.iter());
+    let knowledge = Knowledge {
+        grid: &grid,
+        fog: fog.as_deref(),
+    };
+    canvas.terrain(&knowledge);
+    canvas.deposits(&knowledge, deposits.iter().map(|prop| prop.cell));
+    canvas.structures(&knowledge, structures.iter());
     let positions = units
         .iter()
         .map(|(transform, team)| (transform.translation.truncate(), *team));
-    canvas.units(positions);
+    canvas.units(&knowledge, positions);
     let (transform, projection) = *camera;
     canvas.outline(visible_area(transform, projection, window.size()));
     image.data = Some(canvas.pixels);
