@@ -21,6 +21,10 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # Bevy and the other dependencies are the same for every chapter:
+      # cache them between runs.
+      - uses: Swatinem/rust-cache@v2
+
       - name: Build every chapter
         run: |
           for chapter in ch*/; do
