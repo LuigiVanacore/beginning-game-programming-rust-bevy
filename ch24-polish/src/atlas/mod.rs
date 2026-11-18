@@ -66,6 +66,20 @@ impl SpriteAtlas {
     }
 }
 
+/// The rectangle of the cell at `index` in the sheet, in texture coordinates
+/// (0 to 1, `y` pointing down), inset like the sprites' cells. Custom shaders
+/// that draw a single cell of the sheet need it.
+pub fn cell_uv_rect(index: usize) -> Rect {
+    let sheet_size = UVec2::new(ATLAS_COLUMNS, ATLAS_ROWS) * ATLAS_CELL_PIXELS;
+    let column = index as u32 % ATLAS_COLUMNS;
+    let row = index as u32 / ATLAS_COLUMNS;
+    let corner = UVec2::new(column, row) * ATLAS_CELL_PIXELS;
+    let min = (corner + CELL_INSET_PIXELS).as_vec2() / sheet_size.as_vec2();
+    let max = (corner + ATLAS_CELL_PIXELS - CELL_INSET_PIXELS).as_vec2()
+        / sheet_size.as_vec2();
+    Rect::from_corners(min, max)
+}
+
 /// How many pixels we leave out on each side of a cell.
 ///
 /// The GPU samples textures with linear filtering: a pixel drawn at the very
