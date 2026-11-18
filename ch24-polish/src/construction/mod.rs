@@ -29,9 +29,6 @@ use crate::units::{Body, Health, Locomotion, Team};
 /// as it is built.
 const STARTING_HEALTH: f32 = 0.1;
 
-/// Sites are see-through until finished.
-const SITE_ALPHA: f32 = 0.5;
-
 /// Placing new structures, and the workers that build them.
 pub struct ConstructionPlugin;
 
@@ -91,12 +88,8 @@ pub fn start_construction(
     let site =
         spawn_structure(commands, grid, stats, atlas, kind, team, anchor);
     let health = stats.structure(kind).health;
-    let mut sprite =
-        atlas.sprite(kind.sprite().index(), kind.size().x as f32 * TILE_SIZE);
-    sprite.color = Color::WHITE.with_alpha(SITE_ALPHA);
     commands.entity(site).insert((
         UnderConstruction::default(),
-        sprite,
         Health {
             current: (health as f32 * STARTING_HEALTH) as u32,
             max: health,
