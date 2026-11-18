@@ -19,10 +19,11 @@ use crate::movement::MovementSystems;
 use crate::orders::OrderSystems;
 use crate::units::WeaponKind;
 use effects::EffectAssets;
+pub use effects::{Explosion, Projectile};
 
 /// Idle and attack-moving units notice enemies this far beyond the range of
 /// their weapon, and walk up to them.
-const NOTICE_DISTANCE: f32 = 2.0 * TILE_SIZE;
+pub const NOTICE_DISTANCE: f32 = 2.0 * TILE_SIZE;
 
 /// The enemy a unit is shooting at or chasing.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
