@@ -2,8 +2,8 @@
 //!
 //! The AI plays by the player's rules: it pays for what it builds, it trains
 //! units through the same queues, and it moves its army with the same
-//! [`Order`](crate::orders::Order)s. It sees the whole map (there is no fog
-//! of war yet), but it has no other advantage.
+//! [`Order`](crate::orders::Order)s. It ignores the fog of war and sees the
+//! whole map, but it has no other advantage.
 //!
 //! It works in three layers, each a system that thinks a few times per
 //! second instead of every frame:
