@@ -77,7 +77,7 @@ pub(super) fn fire_weapons(
     time: Res<Time>,
     assets: Res<EffectAssets>,
     mut fighters: Query<
-        (&Transform, &mut Weapon, &Target, &mut Sprite),
+        (&Transform, &mut Weapon, &Target, Option<&mut Sprite>),
         Without<UnderConstruction>,
     >,
     bodies: Query<(&Transform, &Body)>,
@@ -111,9 +111,12 @@ pub(super) fn fire_weapons(
     }
 }
 
-/// Flips a sprite to face west or east.
-fn face(mut sprite: Mut<Sprite>, west: bool) {
-    if sprite.flip_x != west {
+/// Flips a sprite to face west or east. Turrets are drawn by a shader,
+/// without a sprite to flip.
+fn face(sprite: Option<Mut<Sprite>>, west: bool) {
+    if let Some(mut sprite) = sprite
+        && sprite.flip_x != west
+    {
         sprite.flip_x = west;
     }
 }
