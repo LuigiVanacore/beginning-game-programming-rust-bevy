@@ -26,7 +26,6 @@ type Sites<'w, 's> = Query<
         &'static StructureKind,
         &'static mut UnderConstruction,
         &'static mut Health,
-        &'static mut Sprite,
     ),
 >;
 
@@ -75,14 +74,11 @@ fn apply_work(
     work: HashMap<Entity, f32>,
 ) {
     for (site, seconds) in work {
-        if let Ok((_, _, kind, construction, health, mut sprite)) =
-            sites.get_mut(site)
-        {
+        if let Ok((_, _, kind, construction, health)) = sites.get_mut(site) {
             let build_time = stats.structure(*kind).build_time;
             let done = add_work(construction, health, seconds, build_time);
             if done {
                 commands.entity(site).remove::<UnderConstruction>();
-                sprite.color = Color::WHITE;
             }
         }
     }
