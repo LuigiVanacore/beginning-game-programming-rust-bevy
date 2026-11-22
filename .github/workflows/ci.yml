@@ -6,6 +6,9 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # Without debug info the binaries are much smaller: 17 chapters, each with
+  # its examples, would not fit on the runner's disk otherwise.
+  CARGO_PROFILE_DEV_DEBUG: "0"
 
 jobs:
   build:
@@ -28,5 +31,10 @@ jobs:
       - name: Build every chapter
         run: |
           for chapter in ch*/; do
-            cargo build -p "${chapter%/}" --all-targets
+            chapter="${chapter%/}"
+            cargo build -p "$chapter" --all-targets
+            # The binaries are not needed once they link; the dependencies
+            # stay for the next chapter.
+            rm -rf target/debug/examples
+            find target/debug -maxdepth 1 -type f -name "${chapter}*" -delete
           done
