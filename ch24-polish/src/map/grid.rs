@@ -78,6 +78,16 @@ impl Grid {
         self.cell((position / TILE_SIZE).floor().as_ivec2())
     }
 
+    /// The cell containing a world position, or the closest cell of the map
+    /// if the position is outside it.
+    pub fn world_to_cell_clamped(&self, position: Vec2) -> UVec2 {
+        (position / TILE_SIZE)
+            .floor()
+            .as_ivec2()
+            .clamp(IVec2::ZERO, self.size.as_ivec2() - 1)
+            .as_uvec2()
+    }
+
     /// The terrain of `cell`.
     pub fn terrain(&self, cell: UVec2) -> Terrain {
         self.terrain[self.index(cell)]
