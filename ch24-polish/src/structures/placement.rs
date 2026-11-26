@@ -42,10 +42,6 @@ pub fn spawn_structure(
         Armor(ArmorClass::Structure),
         atlas.sprite(kind.sprite().index(), size.x),
         Transform::from_translation(footprint.center().extend(STRUCTURE_Z)),
-        // The art has no team colors for structures: a colored pad under
-        // the building tells them apart. (Chapter 24 recolors the art with
-        // a shader.)
-        children![team_pad(team, size)],
     ));
     if !structure_stats.produces.is_empty() {
         structure.insert(Producer::default());
@@ -62,14 +58,6 @@ pub fn spawn_structure(
         ));
     }
     structure.id()
-}
-
-/// A pad in the team's color, under a structure `size` wide and tall.
-fn team_pad(team: Team, size: Vec2) -> impl Bundle {
-    (
-        Sprite::from_color(team.display_color().with_alpha(0.45), size - 4.0),
-        Transform::from_xyz(0.0, 0.0, -0.1),
-    )
 }
 
 /// Observer: when a structure disappears, its cells become free again.
