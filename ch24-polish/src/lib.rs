@@ -10,6 +10,8 @@ pub mod camera;
 pub mod combat;
 pub mod construction;
 pub mod economy;
+pub mod effects;
+pub mod fog;
 pub mod game_state;
 pub mod map;
 pub mod movement;
@@ -17,6 +19,7 @@ pub mod orders;
 pub mod selection;
 pub mod stats;
 pub mod structures;
+pub mod team_color;
 pub mod ui;
 pub mod units;
 
@@ -43,6 +46,9 @@ impl PluginGroup for GamePlugins {
             .add(combat::CombatPlugin)
             .add(ui::UiPlugin)
             .add(ai::AiPlugin)
+            .add(effects::EffectsPlugin)
+            .add(fog::FogPlugin)
+            .add(team_color::TeamColorPlugin)
     }
 }
 
