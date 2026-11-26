@@ -47,7 +47,13 @@ pub(super) struct ClickOrders<'w, 's> {
     targets: Query<
         'w,
         's,
-        (Entity, &'static Transform, &'static Body, &'static Team),
+        (
+            Entity,
+            &'static Transform,
+            &'static Body,
+            &'static Team,
+            &'static Visibility,
+        ),
     >,
     deposits: Query<'w, 's, (Entity, &'static Transform), With<Deposit>>,
 }
@@ -123,15 +129,18 @@ impl ClickOrders<'_, '_> {
     }
 }
 
-/// The enemy under the cursor.
+/// The visible enemy under the cursor: enemies hidden by the fog can't be
+/// clicked.
 fn enemy_at(
-    targets: &Query<(Entity, &Transform, &Body, &Team)>,
+    targets: &Query<(Entity, &Transform, &Body, &Team, &Visibility)>,
     cursor: Vec2,
 ) -> Option<Entity> {
     let enemies = targets
         .iter()
-        .filter(|(_, _, _, team)| **team != PLAYER_TEAM)
-        .map(|(entity, transform, body, _)| {
+        .filter(|(.., team, visibility)| {
+            **team != PLAYER_TEAM && **visibility != Visibility::Hidden
+        })
+        .map(|(entity, transform, body, ..)| {
             (entity, transform.translation.truncate(), body.radius)
         });
     unit_at(enemies, cursor)
