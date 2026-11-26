@@ -1,5 +1,4 @@
-//! Dustfall, chapter 23: a main menu, a pause screen, and matches that
-//! end in victory or defeat.
+//! Dustfall, chapter 24: fog of war, team colors, effects and sound.
 
 use bevy::prelude::*;
 use dustfall::GamePlugins;
