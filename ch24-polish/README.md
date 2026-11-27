@@ -1,4 +1,4 @@
-# ch23: Game States
+# ch24: Polish: Fog, Shaders, Sound, and Effects
 
 The game as it is at the end of this chapter. Run it from this folder:
 
