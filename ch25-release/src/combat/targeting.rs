@@ -1,35 +1,66 @@
 //! Choosing what to shoot at: the order's enemy, or the nearest enemy in
 //! reach, and finishing orders that are done.
 
+use std::collections::HashMap;
+
 use bevy::prelude::*;
 
 use super::{NOTICE_DISTANCE, Target, gap};
+use crate::TILE_SIZE;
 use crate::movement::Path;
 use crate::orders::Order;
+use crate::spatial::SpatialHash;
 use crate::structures::UnderConstruction;
 use crate::units::{Body, Locomotion, Team, Weapon};
 
 /// A body that can be shot at: id, position, team, radius.
 type Candidate = (Entity, Vec2, Team, f32);
 
-/// Every body of this frame.
+/// Every body of this frame, with two ways to find them quickly: by
+/// entity, and by position. Without them every fighter would scan every
+/// body, twice.
 struct Bodies {
     list: Vec<Candidate>,
+    index: HashMap<Entity, usize>,
+    hash: SpatialHash,
+    largest: f32,
 }
 
 impl Bodies {
     fn new(list: Vec<Candidate>) -> Self {
-        Bodies { list }
+        let index = list
+            .iter()
+            .enumerate()
+            .map(|(i, &(entity, ..))| (entity, i))
+            .collect();
+        let hash = SpatialHash::new(
+            4.0 * TILE_SIZE,
+            list.iter().map(|&(_, at, ..)| at),
+        );
+        let largest =
+            list.iter().map(|&(.., radius)| radius).fold(0.0, f32::max);
+        Bodies {
+            list,
+            index,
+            hash,
+            largest,
+        }
     }
 
     /// The body of `entity`, if it is still alive.
     fn alive(&self, entity: Entity) -> Option<Candidate> {
-        self.list.iter().find(|(id, ..)| *id == entity).copied()
+        self.index.get(&entity).map(|&i| self.list[i])
     }
 
-    /// Every body. Checking them all is fast enough for a few dozen units.
-    fn all(&self) -> impl Iterator<Item = Candidate> + '_ {
-        self.list.iter().copied()
+    /// The bodies that may be within `reach` of `position`.
+    fn near(
+        &self,
+        position: Vec2,
+        reach: f32,
+    ) -> impl Iterator<Item = Candidate> + '_ {
+        self.hash
+            .near(position, reach + self.largest)
+            .map(|i| self.list[i])
     }
 }
 
@@ -130,8 +161,9 @@ fn enemy_in_reach(
     let keep = current
         .and_then(|target| bodies.alive(target))
         .filter(|&(_, at, _, radius)| gap(position, at, radius) <= reach);
-    keep.map(|(entity, ..)| entity)
-        .or_else(|| nearest_enemy(position, team, reach, bodies.all()))
+    keep.map(|(entity, ..)| entity).or_else(|| {
+        nearest_enemy(position, team, reach, bodies.near(position, reach))
+    })
 }
 
 /// Inserts or removes the [`Target`] component, only on a change.
