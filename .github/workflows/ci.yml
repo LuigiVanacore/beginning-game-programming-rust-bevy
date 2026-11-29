@@ -3,6 +3,8 @@ name: Build
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -12,6 +14,7 @@ env:
 
 jobs:
   build:
+    name: Build every chapter
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +35,9 @@ jobs:
         run: |
           for chapter in ch*/; do
             chapter="${chapter%/}"
+            echo "::group::$chapter"
             cargo build -p "$chapter" --all-targets
+            echo "::endgroup::"
             # The binaries are not needed once they link; the dependencies
             # stay for the next chapter.
             rm -rf target/debug/examples
