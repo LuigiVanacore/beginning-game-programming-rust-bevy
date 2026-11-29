@@ -17,6 +17,7 @@ pub mod map;
 pub mod movement;
 pub mod orders;
 pub mod selection;
+pub mod spatial;
 pub mod stats;
 pub mod structures;
 pub mod team_color;
