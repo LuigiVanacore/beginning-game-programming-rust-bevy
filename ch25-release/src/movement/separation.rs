@@ -4,6 +4,7 @@
 use bevy::prelude::*;
 
 use crate::map::Grid;
+use crate::spatial::SpatialHash;
 use crate::units::{Body, Locomotion};
 
 /// How fast overlapping units slide apart, in world units per second.
@@ -13,8 +14,8 @@ const SEPARATION_SPEED: f32 = 60.0;
 /// don't merge into a single blob. A push that would move a unit onto a cell
 /// it can't stand on is skipped.
 ///
-/// Every unit is checked against every other one: fine for a few dozen
-/// units, too slow for hundreds. Chapter 25 replaces it with a spatial grid.
+/// Neighbors come from a spatial hash, so the cost grows with the number of
+/// units, not with its square.
 pub(super) fn separate_units(
     time: Res<Time>,
     grid: Res<Grid>,
@@ -45,13 +46,25 @@ pub(super) fn separate_units(
 
 /// For each body `(position, radius)`, how far to move it this frame to
 /// reduce its overlaps with the others. Each push is at most `max_step`.
+///
+/// A spatial hash finds the neighbors of each body: only bodies in nearby
+/// buckets can overlap it, so the others are never looked at.
 pub(super) fn separation_pushes(
     bodies: &[(Vec2, f32)],
     max_step: f32,
 ) -> Vec<Vec2> {
     let mut pushes = vec![Vec2::ZERO; bodies.len()];
+    let largest = bodies.iter().map(|(_, radius)| *radius).fold(0.0, f32::max);
+    let hash = SpatialHash::new(
+        2.0 * largest.max(1.0),
+        bodies.iter().map(|(position, _)| *position),
+    );
     for a in 0..bodies.len() {
-        for b in a + 1..bodies.len() {
+        // Each pair once: only neighbors with a higher index.
+        for b in hash
+            .near(bodies[a].0, bodies[a].1 + largest)
+            .filter(|&b| b > a)
+        {
             let (position_a, radius_a) = bodies[a];
             let (position_b, radius_b) = bodies[b];
             let offset = position_a - position_b;
