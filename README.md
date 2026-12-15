@@ -2,7 +2,11 @@
 
 [![Build](https://github.com/LuigiVanacore/beginning-game-programming-rust-bevy/actions/workflows/ci.yml/badge.svg)](https://github.com/LuigiVanacore/beginning-game-programming-rust-bevy/actions/workflows/ci.yml)
 
-📖 **The book:** [*Beginning Game Programming in Rust with Bevy*](https://leanpub.com/beginninggameprogramminginrustwithbevy), on Leanpub.
+> 📖 **This is the companion code of the book [*Beginning Game Programming in Rust with Bevy*](https://leanpub.com/beginninggameprogramminginrustwithbevy)**, by Luigi Vanacore, available on Leanpub.
+>
+> The book teaches game programming in Rust by building Dustfall step by step, from an empty `cargo new` to a release for Windows, Linux and macOS. In 25 chapters and four parts it covers Bevy's Entity Component System, sprites and the tile map, the camera and input, selection and pathfinding, combat and data-driven stats, the economy and production, a full user interface, construction, a computer opponent, menus and game states, a team-color shader, the fog of war, sound and visual effects, performance work for more than a thousand units, and release builds. From Chapter 3 on, every chapter ends with a game that runs, and the chapters come with exercises, solved in an appendix.
+>
+> It is written for programmers who know some Rust and want to make games, and for game developers who want to try Rust and Bevy.
 
 **Dustfall** is a small real-time strategy game written in Rust with the [Bevy](https://bevyengine.org) engine. Two colonies have landed on a dusty red planet, and both want its crystals. You command the blue colony; the computer commands the red one. Gather crystals, build a base, train an army, and destroy every enemy structure before the enemy destroys yours.
 
